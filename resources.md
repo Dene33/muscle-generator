@@ -57,6 +57,10 @@ Muscle shapes (volumes): human, 41 muscles and 12 bones (BodyParts3D, CC BY 4.0)
 - Three models ship two mesh sets under the same file names (horse full and low-poly; Gracilisuchus and Marasuchus current and old). The reader takes the model's own folder first, then the shallowest path, as OpenSim does.
 - None of the BodyParts3D muscle meshes is closed (watertight); they need repair before volume measurements.
 - Some ape muscles tie 3 against 3 donors between two via-point bone sequences (AM, AL, VI); the first sequence seen wins.
+- Some "pelvis" meshes hold much more than the pelvis: the alligator's and tinamou's whole body, the mouse's torso, the crocodile's trunk (up to 13 femur lengths long). Bone fitting keeps only the part within 1.5 femur lengths of the hip.
+- The sheep femur and patella meshes contain sliver triangles reaching 0.3 to 0.5 m away. They have no area, so surface sampling ignores them, but vertex extents are wrong.
+- Two model joint centres lie far from their bones: the rat knee (86% of a femur length from the femur) and the guinea fowl ankle (111% from the tibiotarsus). Bone fitting uses the bone contact point there instead.
+- The alligator has no separate foot: "Pes_digit" is the whole foot and is labelled toes.
 
 **SimTK files:** downloaded by the user on 1 December 2026 (mouse, rat, cat, horse, sheep, guinea fowl, emu) and added to the dataset.
 

@@ -1,6 +1,6 @@
 # Muscle generator: refined plan
 
-Version 2.3, 2 December 2026 (data and first picture done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
+Version 2.4, 2 December 2026 (data, first picture and borrowing baselines done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
 
 ## Goal
 
@@ -78,7 +78,7 @@ Learning enters only at steps 3 and 4, and only if it beats plain borrowing.
 |---|---|---|---|
 | **1. First picture (done 2 Dec, awaiting your look)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes (124 neighbouring pairs, exact intersection). Both ends on the right bone: 36/36. Attachment error vs the real gibbon: median 4.2% of femur length, worst 11.9%. Volume reached/target: median 0.99, FHL 0.61. Looks like a leg: yes. Looks like anatomy: not yet; bellies are spindles and eggs, sheet muscles (gluteals, adductor magnus) should spread over the bone. Limits: one pose; donors share the gibbon's template; human volume proportions assumed. Numbers: `metrics/m1.json` | |
 | **2. Dataset (done 2 Dec)** | All bodies into `leg.json`; faults listed; muscle names mapped to the 42 groups | Passed: 37 species load; 96% of ends within 5%; 98% of muscles mapped (`metrics/build.json`) | |
-| **3. Borrowing baselines** | A: copy from the closest body by bone size. B: bend the donor bone onto the target bone first | Errors reported with a whole group hidden (apes; birds; crocodiles; dog; kangaroo rat; frog) | Fails across groups: keep the tool to groups it knows |
+| **3. Borrowing baselines (done 2 Dec, stop rule met)** | Each of 18 living legs gets every other leg as donor (612 pairs). Bones fitted one by one, anchored on the joint centres. A copy: scale and turn the bone of the donor nearest in limb proportions, among the closest relatives left. B bend: the same, plus stretch (affine). Also vote (per muscle group, the donor whose points agree most with the others) and best donor (an upper bound that peeks at the answer) | Reported. Median distance from each real attachment to the borrowed one, % of femur length, own group seen → hidden (vote): apes and monkeys 5 → 14; birds 17 → 25; crocodiles 26 → 34; dog 17, kangaroo rat 21, frog 14 (no other member to hide). All 18, group hidden: copy 21, bend 21, vote 18, best donor 18, a typical donor 31. Both ends on the right bone: 88%. Bending does not beat copying. Same-lab donors are much closer (apes 5; Allen's dinosaurs to his chicken, pheasant, crocodile 10 to 15) than other labs (birds from five labs 17). Numbers: `metrics/m3.json`; picture: `results/m3/donors.png` | Met: across groups the error is about 3 times larger (apes). Borrow from the target's own group; across groups borrowing finds the right bone, not the right spot |
 | **4. Volumes** | Grow shapes; compare with real human and rat muscles | Zero overlap in one pose; overlap score with real shapes above 0.5 | Below 0.3: shapes are not anatomical, rethink the rule |
 | **5. Motion** | Volumes follow the joints; check poses not used in building | Zero overlap in unseen poses; shortening within the preset | Not reachable on a human leg with 20 muscles |
 | **6. Repair** | Count limit, moving points, bone reshaping slider | Milestone 5 holds for dog, ostrich and human under a user maximum | |
@@ -109,5 +109,5 @@ Hardest step: 5. No tool found so far keeps thick muscles overlap-free through t
 
 ## Needed from the user
 
-1. Your look at `results/m1/gibbon.glb`.
-2. Which next: shapes (milestone 4) or borrowing across groups (milestone 3).
+1. Your look at `results/m1/gibbon.glb` and `results/m3/donors.png`.
+2. Which next: shapes (milestone 4), borrowing from the target's own group; or more work on borrowing across groups first (attachment areas instead of points, bending that follows bone features).

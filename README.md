@@ -6,7 +6,7 @@ Give it a skeleton; it returns muscles as shaped volumes and lines with thicknes
 
 ```
 uv sync                      # one locked environment (Python 3.12)
-make all                     # data → legs → volumes → m1 → stroke; only stale stages rerun
+make all                     # data → legs → volumes → m1 → m3 → stroke; only stale stages rerun
 make render                  # Blender (Cycles, CPU) pictures of results/m1
 make test                    # unit + integration tests
 make test-slow               # golden outputs, determinism, M1 gates (minutes)
@@ -20,6 +20,7 @@ Stages and outputs:
 | volumes | `musclegen volumes` | `data/volumes/` | |
 | build | `musclegen build` | `data/legs/` (one `leg.json` per species) | `metrics/build.json` |
 | m1 | `musclegen m1` | `results/m1/` (`.glb`, `report.json`) | `metrics/m1.json` |
+| m3 | `musclegen m3` | `results/m3/` (`report.json`, `donors.png`) | `metrics/m3.json` |
 | stroke | `musclegen stroke` | `results/stroke.json` | `metrics/stroke.json` |
 
 Parameters live in `params/<stage>.yaml`.
@@ -43,7 +44,8 @@ src/musclegen/
   archive, prepare                    safe extraction, frog patch, volume conversion
   dataset, gallery                    the leg dataset and its picture
   transfer, volume, meshing, export   milestone 1: borrow, route, grow, mesh, write
-  m1, stroke, metrics, cli            stages and tracking
+  borrow                              milestone 3: fit bones region by region, carry, score
+  m1, m3, stroke, metrics, cli        stages and tracking
 scripts/blender/                      run inside Blender
 tests/                                unit, integration, slow (golden + determinism)
 ```
