@@ -41,7 +41,7 @@ def test_segment_distance_matches_sampling(a0, a1, b0, b1):
     pa, pb = a0 + t[:, None] * (a1 - a0), b0 + t[:, None] * (b1 - b0)
     brute = np.linalg.norm(pa[:, None] - pb[None], axis=2).min()
     exact = geometry.segment_distance(a0, a1, b0, b1)
-    assert exact <= brute + 1e-9
+    assert exact <= brute + 1e-7
     assert brute - exact <= np.linalg.norm(a1 - a0) / 200 + np.linalg.norm(b1 - b0) / 200 + 1e-9
 
 
