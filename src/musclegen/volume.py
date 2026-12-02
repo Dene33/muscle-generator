@@ -110,7 +110,7 @@ def candidates(
     cells = np.stack(np.meshgrid(*[np.arange(a[c], b[c]) for c in range(3)], indexing="ij"), -1).reshape(-1, 3)
     cells = cells[~bone[cells[:, 0], cells[:, 1], cells[:, 2]]]
     k = min(neighbours, len(spine))
-    d, j = cKDTree(spine).query(grid.lo + cells * grid.h, k=k, distance_upper_bound=pad)
+    d, j = cKDTree(spine).query(grid.lo + cells * grid.h, k=k, distance_upper_bound=pad, workers=-1)
     if k == 1:
         d, j = d[:, None], j[:, None]
     score = np.where(np.isfinite(d), d / widths[np.minimum(j, len(spine) - 1)], np.inf).min(1)

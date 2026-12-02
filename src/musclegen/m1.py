@@ -181,7 +181,7 @@ def run(params: Params, legs: Path, rajagopal: Path, out: Path, log=print) -> di
     bone_trees = {k: cKDTree(snap_points[k]) for k in keys}
 
     def nearest_bone(x: np.ndarray) -> np.ndarray:
-        d = np.array([bone_trees[k].query(x)[0] for k in keys])
+        d = np.array([bone_trees[k].query(x, workers=-1)[0] for k in keys])
         return np.array(keys)[d.argmin(0)]
 
     log("3 bone voxels", int(bone.sum()), "of", bone.size)
