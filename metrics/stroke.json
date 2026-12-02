@@ -1,0 +1,26 @@
+{
+ "dog": {
+  "muscles": 22,
+  "muscles_overlapping": 22,
+  "overlapping_pairs": 123,
+  "share_whole_under_0_35": 0.545455,
+  "stroke_one_joint_median": 0.176884,
+  "stroke_whole_median": 0.278757
+ },
+ "human": {
+  "muscles": 50,
+  "muscles_overlapping": 50,
+  "overlapping_pairs": 239,
+  "share_whole_under_0_35": 0.36,
+  "stroke_one_joint_median": 0.264529,
+  "stroke_whole_median": 0.410705
+ },
+ "ostrich": {
+  "muscles": 34,
+  "muscles_overlapping": 34,
+  "overlapping_pairs": 170,
+  "share_whole_under_0_35": 0.470588,
+  "stroke_one_joint_median": 0.326633,
+  "stroke_whole_median": 0.3679
+ }
+}
