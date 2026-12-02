@@ -217,21 +217,21 @@ def run(params: Params, legs: Path, rajagopal: Path, out: Path, log=print) -> di
     )
     owner, rounds = volume.grow(candidate_sets, target_m3, grid, params.growth_rounds, params.growth_tolerance)
     del candidate_sets
+    unit_boxes = volume.boxes(owner, len(units))
     for i, u in enumerate(units):
-        volume.keep_main_piece(owner, i, grid.index(plans[members[u][0]].extra["belly"]))
-    reached = np.array([(owner == i).sum() * grid.voxel for i in range(len(units))])
+        volume.keep_main_piece(owner, i, grid.index(plans[members[u][0]].extra["belly"]), unit_boxes[i])
+    reached = volume.unit_volumes(owner, len(units), grid.voxel)
     ratio = reached / target_m3
     log(
         f"5 grown after {rounds} rounds; volume reached / target: median {np.median(ratio):.2f}, min {np.min(ratio):.2f} ({units[int(np.argmin(ratio))]}), max {np.max(ratio):.2f} ({units[int(np.argmax(ratio))]})"
     )
 
     meshes = {}
-    for i, u in enumerate(units):
-        mask = owner == i
-        if mask.any():
-            mesh = meshing.surface(mask, grid, params.mesh_sigma, params.mesh_level)
+    for i, box in enumerate(volume.boxes(owner, len(units))):
+        if box is not None:
+            mesh = meshing.surface(owner, i, box, grid, params.mesh_sigma, params.mesh_level)
             if mesh is not None:
-                meshes[u] = mesh
+                meshes[units[i]] = mesh
     log("6 meshes", len(meshes), "watertight", sum(m.is_watertight for m in meshes.values()))
     pairs = meshing.overlaps(meshes)
     overlapping = [p for p in pairs if p[2] > 0]

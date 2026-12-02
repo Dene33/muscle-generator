@@ -7,11 +7,13 @@ from skimage import measure
 from .volume import Grid
 
 
-def surface(mask: np.ndarray, grid: Grid, sigma: float = 0.8, level: float = 0.55) -> trimesh.Trimesh | None:
-    cells = np.argwhere(mask)
+def surface(
+    owner: np.ndarray, unit: int, box: tuple[slice, ...], grid: Grid, sigma: float = 0.8, level: float = 0.55
+) -> trimesh.Trimesh | None:
+    cells = np.argwhere(owner[box] == unit) + [s.start for s in box]
     a = np.maximum(cells.min(0) - 3, 0)
     b = np.minimum(cells.max(0) + 4, grid.shape)
-    smooth = ndimage.gaussian_filter(mask[a[0] : b[0], a[1] : b[1], a[2] : b[2]].astype(np.float32), sigma)
+    smooth = ndimage.gaussian_filter((owner[a[0] : b[0], a[1] : b[1], a[2] : b[2]] == unit).astype(np.float32), sigma)
     smooth = np.pad(smooth, 1)
     if smooth.max() <= level:
         return None

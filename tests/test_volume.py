@@ -64,9 +64,13 @@ def test_growth_shares_no_voxel_and_meets_targets():
     reached = np.array([(owner == i).sum() * grid.voxel for i in range(2)])
     np.testing.assert_allclose(reached / target, 1, atol=0.1)
     assert rounds <= 800
+    np.testing.assert_allclose(volume.unit_volumes(owner, 2, grid.voxel), reached)
     owner[0, 0, 0] = 0
-    volume.keep_main_piece(owner, 0, grid.index(spines[0]))
-    assert owner[0, 0, 0] == -1
+    box = volume.boxes(owner, 2)[0]
+    assert box[0].start == 0
+    volume.keep_main_piece(owner, 0, grid.index(spines[0]), box)
+    assert owner[0, 0, 0] == -1 and (owner == 0).sum() * grid.voxel == reached[0]
+    assert volume.boxes(owner, 3)[2] is None
 
 
 def test_meshing_overlap_and_depth():
@@ -76,15 +80,17 @@ def test_meshing_overlap_and_depth():
     def ball(centre):
         return np.linalg.norm(idx - centre, axis=-1) < 0.06
 
-    a, b, c = (
-        meshing.surface(ball(np.array(p)), grid) for p in ([0.1, 0.15, 0.15], [0.25, 0.15, 0.15], [0.12, 0.15, 0.15])
-    )
+    def mesh(centre):
+        owner = np.where(ball(np.array(centre)), 0, -1).astype(np.int16)
+        return meshing.surface(owner, 0, volume.boxes(owner, 1)[0], grid)
+
+    a, b, c = (mesh(p) for p in ([0.1, 0.15, 0.15], [0.25, 0.15, 0.15], [0.12, 0.15, 0.15]))
     assert a.is_watertight and a.volume > 0
     pairs = {(x, y): v for x, y, v in meshing.overlaps({"a": a, "b": b, "c": c})}
     assert pairs[("a", "c")] > 0 and pairs.get(("a", "b"), 0) == 0
-    lone = np.zeros(grid.shape, bool)
-    lone[5, 5, 5] = True
-    assert meshing.surface(lone, grid, sigma=3) is None
+    lone = np.full(grid.shape, -1, np.int16)
+    lone[5, 5, 5] = 0
+    assert meshing.surface(lone, 0, volume.boxes(lone, 1)[0], grid, sigma=3) is None
     depth = ndimage.distance_transform_edt(ball(np.array([0.1, 0.15, 0.15])), sampling=grid.h)
     inside = meshing.depth_in_bone(c, depth, grid)
     assert inside["max_depth_mm"] > 10 and 0 < inside["share_deeper_than_1_voxel"] < 1

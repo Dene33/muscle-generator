@@ -148,14 +148,27 @@ def grow(
     return owner.reshape(grid.shape), done
 
 
-def keep_main_piece(owner: np.ndarray, unit: int, seeds: np.ndarray) -> None:
-    mask = owner == unit
-    if not mask.any():
+def boxes(owner: np.ndarray, units: int) -> list[tuple[slice, ...] | None]:
+    found = ndimage.find_objects(owner.astype(np.int32) + 1, max_label=units)
+    return found + [None] * (units - len(found))
+
+
+def keep_main_piece(owner: np.ndarray, unit: int, seeds: np.ndarray, box: tuple[slice, ...] | None) -> None:
+    if box is None:
         return
+    view = owner[box]
+    mask = view == unit
     labels, count = ndimage.label(mask, structure=np.ones((3, 3, 3)))
     if count <= 1:
         return
-    hits = np.bincount(labels[tuple(seeds.T)], minlength=count + 1)
+    lo = np.array([s.start for s in box])
+    local = seeds - lo
+    inside = np.all((local >= 0) & (local < mask.shape), axis=1)
+    hits = np.bincount(labels[tuple(local[inside].T)], minlength=count + 1)
     hits[0] = 0
     keep = hits.argmax() if hits.max() > 0 else np.bincount(labels.ravel())[1:].argmax() + 1
-    owner[mask & (labels != keep)] = -1
+    view[mask & (labels != keep)] = -1
+
+
+def unit_volumes(owner: np.ndarray, units: int, voxel: float) -> np.ndarray:
+    return np.bincount(owner.ravel().astype(np.int64) + 1, minlength=units + 1)[1:] * voxel
