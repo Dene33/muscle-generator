@@ -79,3 +79,15 @@ def test_build_writes_index_summary_coverage(data):
 
 def test_mesh_file_names_are_safe():
     assert dataset.mesh_file("r femur(1)/x") == "r_femur_1__x.ply"
+
+
+def test_gallery_draws_every_leg(data):
+    from musclegen.gallery import gallery
+
+    write_v4(data / "extracted" / "fake")
+    (data / "extracted" / "fake" / "Geometry" / "femur.obj").write_text(
+        trimesh.exchange.obj.export_obj(trimesh.creation.box((0.02, 0.3, 0.02)).subdivide().subdivide())
+    )
+    dataset.build(data, data / "legs", workers=1, sources=[fake("a"), fake("b")])
+    out = gallery(data / "legs", data / "legs" / "gallery.png", columns=2)
+    assert out.stat().st_size > 1000

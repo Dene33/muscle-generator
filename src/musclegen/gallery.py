@@ -19,10 +19,15 @@ def side_view(leg: Leg, folder: Path, ax, colours: dict, sample: int = 4000) -> 
     for lab, v in clouds:
         by_label.setdefault(lab, []).append(v)
     centre = {lab: np.vstack(v).mean(0) for lab, v in by_label.items()}
-    top = centre.get("pelvis", centre.get("femur"))
-    bottom = next(centre[k] for k in ("toes", "foot", "shank") if k in centre)
-    up = (top - bottom) / np.linalg.norm(top - bottom)
     points = np.vstack([v for _, v in clouds])
+    top = centre.get("pelvis", centre.get("femur", points.mean(0)))
+    bottom = next((centre[k] for k in ("toes", "foot", "shank") if k in centre), top)
+    up = top - bottom
+    up = (
+        up / np.linalg.norm(up)
+        if np.linalg.norm(up) > 0
+        else np.linalg.svd(points - points.mean(0), full_matrices=False)[2][0]
+    )
     flat = points - points.mean(0)
     flat -= np.outer(flat @ up, up)
     side = np.linalg.svd(flat, full_matrices=False)[2][0]
