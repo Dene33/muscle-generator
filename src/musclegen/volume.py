@@ -90,13 +90,13 @@ def belly(line: np.ndarray, nearest: np.ndarray, trim: float = 0.05) -> np.ndarr
     return line[a : max(b, a + 3)]
 
 
-def profile(count: int) -> np.ndarray:
+def profile(count: int, floor: float = 0.35) -> np.ndarray:
     t = np.linspace(0, 1, count)
-    return 0.35 + 0.65 * np.sin(np.pi * t) ** 0.7
+    return floor + (1 - floor) * np.sin(np.pi * t) ** 0.7
 
 
-def belly_radius(spine: np.ndarray, volume: float) -> tuple[float, float, np.ndarray]:
-    shape = profile(len(spine))
+def belly_radius(spine: np.ndarray, volume: float, floor: float = 0.35) -> tuple[float, float, np.ndarray]:
+    shape = profile(len(spine), floor)
     length = np.linalg.norm(np.diff(spine, axis=0), axis=1).sum()
     radius = (volume / (math.pi * length * (shape**2).mean())) ** 0.5
     return length, radius, shape

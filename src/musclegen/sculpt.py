@@ -11,6 +11,12 @@ from . import meshing, volume
 from .transfer import Plan
 
 
+@dataclass(frozen=True)
+class Rule:
+    belly_span: str = "run"
+    profile_floor: float = 0.35
+
+
 @dataclass
 class Sculpture:
     grid: volume.Grid
@@ -29,7 +35,14 @@ class Sculpture:
 
 
 def sculpt(
-    bones: dict[str, trimesh.Trimesh], snap: dict[str, np.ndarray], plans: dict[str, Plan], h: float, params, log=print
+    bones: dict[str, trimesh.Trimesh],
+    snap: dict[str, np.ndarray],
+    plans: dict[str, Plan],
+    h: float,
+    params,
+    log=print,
+    rule: Rule = Rule(),
+    occupancy=volume.bone_occupancy,
 ) -> Sculpture:
     rmax = max(
         (p.extra["target_cm3"] * 1e-6 / (math.pi * np.linalg.norm(np.diff(p.path, axis=0), axis=1).sum() * 0.5)) ** 0.5
@@ -38,7 +51,7 @@ def sculpt(
     grid = volume.Grid.around(np.vstack([p.path for p in plans.values()]), params.grid_pad_radii * rmax, h)
     log(f"3 voxel {h * 1000:.2f} mm; grid {grid.shape.tolist()} = {np.prod(grid.shape) / 1e6:.1f} M")
     keys = list(bones)
-    bone = volume.bone_occupancy([bones[k] for k in keys], grid)
+    bone = occupancy([bones[k] for k in keys], grid)
     distance = ndimage.distance_transform_edt(~bone, sampling=h).astype(np.float32)
     bone_trees = {k: cKDTree(snap[k]) for k in keys}
 
@@ -63,8 +76,9 @@ def sculpt(
     candidate_sets = []
     for i, u in enumerate(units):
         lead = plans[members[u][0]]
-        spine = volume.belly(lead.extra["line"], nearest_bone(lead.extra["line"]))
-        length, radius, shape = volume.belly_radius(spine, target_m3[i])
+        line = lead.extra["line"]
+        spine = volume.belly(line, nearest_bone(line)) if rule.belly_span == "run" else line
+        length, radius, shape = volume.belly_radius(spine, target_m3[i], rule.profile_floor)
         widths = radius * shape
         for n in members[u]:
             plans[n].extra.update(belly=spine, belly_len=length, radius=radius, w=widths, unit=u)

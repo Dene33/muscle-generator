@@ -8,7 +8,10 @@ GLTF_MAGIC, JSON_CHUNK = 0x46546C67, 0x4E4F534A
 
 
 def material(rgb, alpha: float = 1.0) -> trimesh.visual.material.PBRMaterial:
-    return trimesh.visual.material.PBRMaterial(baseColorFactor=[*rgb, alpha], metallicFactor=0, roughnessFactor=0.6)
+    blend = dict(alphaMode="BLEND") if alpha < 1 else {}
+    return trimesh.visual.material.PBRMaterial(
+        baseColorFactor=[*rgb, alpha], metallicFactor=0, roughnessFactor=0.6, **blend
+    )
 
 
 def with_extras(glb: bytes, node_extras: dict[str, dict], asset_extras: dict) -> bytes:
@@ -35,6 +38,6 @@ def write_glb(
     scene = trimesh.Scene()
     for name, mesh, rgb in parts:
         mesh = mesh.copy()
-        mesh.visual = trimesh.visual.TextureVisuals(material=material(rgb))
+        mesh.visual = trimesh.visual.TextureVisuals(material=material(rgb[:3], *rgb[3:]))
         scene.add_geometry(mesh, node_name=name, geom_name=name)
     Path(path).write_bytes(with_extras(scene.export(file_type="glb"), node_extras, asset_extras))
