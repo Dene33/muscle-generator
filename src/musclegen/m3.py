@@ -19,6 +19,10 @@ def distance(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.sqrt((gap[known] ** 2).mean())) if known.any() else np.inf
 
 
+def finite(value: float | None) -> float:
+    return np.inf if value is None else value
+
+
 def outcome(scored: dict) -> dict:
     return dict(
         **borrow.stats(scored["errors"]),
@@ -61,7 +65,7 @@ def choices(results: list[dict], skeletons: dict[str, Skeleton], params: Params)
         for (t, d), r in table.items()
         for m in borrow.METHODS
     }
-    medians = {(t, d): borrow.stats(scored[t, d, "bend"]["errors"])["median"] or np.inf for t, d in table}
+    medians = {(t, d): finite(borrow.stats(scored[t, d, "bend"]["errors"])["median"]) for t, d in table}
     out = {}
     for fold, target in borrow.targets(params, skeletons):
         hide = borrow.hidden(params.folds[fold], skeletons)
@@ -93,7 +97,7 @@ def folds(chosen: dict) -> dict:
             for name in STRATEGIES:
                 picks = [chosen[t][condition][name] for t in members]
                 out[fold][condition][name] = dict(
-                    median=float(np.median([np.inf if p["median"] is None else p["median"] for p in picks])),
+                    median=float(np.median([finite(p["median"]) for p in picks])),
                     same_region=float(np.mean([p["same_region"] for p in picks])),
                     missing=float(np.mean([p["missing"] for p in picks])),
                 )

@@ -142,6 +142,7 @@ def test_relatives_prefer_group_then_clade_then_anyone():
     assert m3.relatives("t", ["b", "c", "m"], skeletons) == ("birds", ["b"])
     assert m3.relatives("t", ["c", "m"], skeletons) == ("archosaurs", ["c"])
     assert m3.relatives("f", ["c", "m"], skeletons) == ("any", ["c", "m"])
+    assert m3.finite(0.0) == 0.0 and m3.finite(None) == np.inf
 
 
 def test_proportions_need_an_ankle():
