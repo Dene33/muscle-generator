@@ -90,7 +90,7 @@ def test_landmarks_use_joints_near_the_bones_and_fall_back_to_contact():
         Joint("hip", "pelvis", "femur", "pin", [0, -0.55, 0], [Dof("q", True, [0, 0, 1])]),
         Joint("knee", "femur", "shank", "pin", [5, -1.65, 0], [Dof("q", True, [0, 0, 1])]),
     ]
-    marks, contacts = borrow.landmarks(leg([], joints), {k: k for k in points}, points, 0.25, 0.02)
+    marks, contacts = borrow.landmarks(joints, {k: k for k in points}, points, 0.25, 0.02)
     np.testing.assert_allclose(marks[borrow.HIP], [0, -0.55, 0])
     assert contacts == ["femur-shank"] and abs(marks[borrow.KNEE][1] + 1.65) < 0.01
 

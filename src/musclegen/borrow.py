@@ -8,7 +8,7 @@ import trimesh
 from scipy.spatial import cKDTree
 
 from .geometry import surface_points
-from .leg import Leg
+from .leg import Joint, Leg
 from .transfer import bend, similarity
 
 CHAIN = (("femur", "pelvis"), ("femur", "shank"), ("foot", "shank"), ("shank", "toes"), ("foot", "toes"))
@@ -38,7 +38,7 @@ class Skeleton:
     id: str
     group: str
     living: bool
-    leg: Leg
+    leg: Leg | None
     region_of: dict[str, str]
     points: dict[str, np.ndarray]
     marks: dict[tuple[str, str], np.ndarray]
@@ -70,24 +70,42 @@ def contact(a: np.ndarray, b: np.ndarray, share: float) -> np.ndarray:
 
 
 def landmarks(
-    leg: Leg, region_of: dict[str, str], points: dict[str, np.ndarray], tolerance: float, share: float
+    joints: list[Joint], region_of: dict[str, str], points: dict[str, np.ndarray], tolerance: float, share: float
 ) -> tuple[dict[tuple[str, str], np.ndarray], list[str]]:
-    joints: dict[tuple, list] = {}
-    for joint in leg.joints:
+    centres: dict[tuple, list] = {}
+    for joint in joints:
         pair = tuple(sorted((region_of.get(joint.parent or ""), region_of.get(joint.child)), key=str))
         if pair in CHAIN:
-            joints.setdefault(pair, []).append(joint.origin)
+            centres.setdefault(pair, []).append(joint.origin)
     rough = np.ptp(points["femur"], 0).max()
     marks, contacts = {}, []
     for pair in CHAIN:
         if not all(k in points for k in pair) or (pair == CHAIN[3] and "foot" in points):
             continue
-        centre = np.mean(joints[pair], 0) if pair in joints else None
+        centre = np.mean(centres[pair], 0) if pair in centres else None
         if centre is None or max(cKDTree(points[k]).query(centre)[0] for k in pair) > tolerance * rough:
             centre = contact(points[pair[0]], points[pair[1]], share)
             contacts.append("-".join(pair))
         marks[pair] = centre
     return marks, contacts
+
+
+def skeleton(
+    id_: str,
+    meshes: dict[str, list[trimesh.Trimesh]],
+    params: Params,
+    leg: Leg | None = None,
+    region_of: dict[str, str] | None = None,
+) -> Skeleton:
+    region_of = region_of or {}
+    points = {k: surface_points(trimesh.util.concatenate(v), params.samples) for k, v in sorted(meshes.items())}
+    joints = leg.joints if leg else []
+    marks, contacts = landmarks(joints, region_of, points, params.joint_tolerance, params.contact_share)
+    femur = float(np.linalg.norm(marks[HIP] - marks[KNEE]))
+    pelvis = points["pelvis"]
+    points["pelvis"] = pelvis[np.linalg.norm(pelvis - marks[HIP], axis=1) <= params.pelvis_crop * femur]
+    group, living = (leg.group, leg.living) if leg else ("", True)
+    return Skeleton(id_, group, living, leg, region_of, points, marks, contacts, femur)
 
 
 def load_skeleton(legs: Path, id_: str, params: Params) -> Skeleton:
@@ -97,12 +115,7 @@ def load_skeleton(legs: Path, id_: str, params: Params) -> Skeleton:
     for bone in leg.bones:
         if bone.mesh and region_of[bone.name] != "other":
             meshes.setdefault(region_of[bone.name], []).append(trimesh.load(legs / id_ / bone.mesh, process=False))
-    points = {k: surface_points(trimesh.util.concatenate(v), params.samples) for k, v in sorted(meshes.items())}
-    marks, contacts = landmarks(leg, region_of, points, params.joint_tolerance, params.contact_share)
-    femur = float(np.linalg.norm(marks[HIP] - marks[KNEE]))
-    pelvis = points["pelvis"]
-    points["pelvis"] = pelvis[np.linalg.norm(pelvis - marks[HIP], axis=1) <= params.pelvis_crop * femur]
-    return Skeleton(id_, leg.group, leg.living, leg, region_of, points, marks, contacts, femur)
+    return skeleton(id_, meshes, params, leg, region_of)
 
 
 def lines(skeleton: Skeleton) -> list[Line]:
