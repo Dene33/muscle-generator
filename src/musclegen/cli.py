@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 from . import dataset, m1, metrics, prepare, sources, stroke
-from .gallery import gallery
+from .gallery import contact_sheet, gallery
 from .readers.opensim import inventory
 
 ROOT = metrics.ROOT
@@ -112,6 +112,7 @@ def cmd_render(args) -> None:
     folder = RESULTS / "m1"
     for show in ("volumes", "lines"):
         blender("render.py", folder / "gibbon.glb", folder / "camera.json", folder / "gibbon", Path(show))
+        contact_sheet([folder / f"gibbon_{show}_{v}.png" for v in "abcd"], folder / f"gibbon_{show}_sheet.png")
     print("rendered", folder)
 
 

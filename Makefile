@@ -11,7 +11,7 @@ VOLUMES := data/volumes/.done
 LEGS := data/legs/index.json
 M1_OUT := results/m1/report.json
 STROKE := results/stroke.json
-RENDER := results/m1/gibbon_lines_d.png
+RENDER := results/m1/gibbon_lines_sheet.png
 
 .PHONY: all legs volumes m1 stroke render verify test test-slow lint
 

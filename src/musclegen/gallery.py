@@ -58,3 +58,15 @@ def gallery(legs: Path, out: Path, columns: int = 6) -> Path:
     fig.tight_layout()
     fig.savefig(out, dpi=110, metadata={"Software": None})
     return out
+
+
+def contact_sheet(images: list[Path], out: Path) -> Path:
+    from PIL import Image
+
+    tiles = [Image.open(p).convert("RGB") for p in images]
+    width, height = tiles[0].size
+    sheet = Image.new("RGB", (width * len(tiles), height), "white")
+    for i, tile in enumerate(tiles):
+        sheet.paste(tile, (i * width, 0))
+    sheet.save(out)
+    return out

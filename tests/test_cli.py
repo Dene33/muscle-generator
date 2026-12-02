@@ -29,3 +29,16 @@ def test_parser_knows_the_stages():
         ["volumes"],
     ):
         assert cli.parser().parse_args(argv).run
+
+
+def test_contact_sheet_places_views_side_by_side(tmp_path):
+    from PIL import Image
+
+    from musclegen.gallery import contact_sheet
+
+    paths = []
+    for i, colour in enumerate(("red", "blue")):
+        paths.append(tmp_path / f"{i}.png")
+        Image.new("RGB", (4, 3), colour).save(paths[-1])
+    sheet = Image.open(contact_sheet(paths, tmp_path / "sheet.png"))
+    assert sheet.size == (8, 3) and sheet.getpixel((5, 1)) == (0, 0, 255)
