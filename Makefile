@@ -3,7 +3,7 @@ CLI := $(PY) -m musclegen
 SRC := src/musclegen
 CORE := $(SRC)/xmltools.py $(SRC)/meshio.py $(SRC)/geometry.py $(SRC)/sides.py $(SRC)/leg.py
 DATASET := $(CORE) $(SRC)/names.py $(SRC)/sources.py $(SRC)/dataset.py $(SRC)/gallery.py $(wildcard $(SRC)/readers/*.py)
-M1 := $(CORE) $(SRC)/transfer.py $(SRC)/volume.py $(SRC)/meshing.py $(SRC)/m1.py $(wildcard $(SRC)/export/*.py)
+M1 := $(CORE) $(SRC)/transfer.py $(SRC)/volume.py $(SRC)/meshing.py $(SRC)/sculpt.py $(SRC)/m1.py $(wildcard $(SRC)/export/*.py)
 M3 := $(CORE) $(SRC)/sources.py $(SRC)/transfer.py $(SRC)/borrow.py $(SRC)/m3.py
 
 MANIFEST := data/raw.manifest.json
