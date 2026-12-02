@@ -1,6 +1,6 @@
 # Muscle generator: refined plan
 
-Version 2.2, 2 December 2026 (data and first picture done). Earlier version: [plan_v1.md](plan_v1.md). Data and links: [resources.md](resources.md), [data/README.md](data/README.md). Gate numbers marked (proposal) are not agreed yet.
+Version 2.3, 2 December 2026 (data and first picture done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
 
 ## Goal
 
@@ -44,7 +44,7 @@ A preset is a row of numbers. A new muscle type needs a new row, not new code.
 | 13 are extinct; their muscles are guesses made from living relatives | May be used for training, never as the truth in a test |
 | The seven apes and monkeys use the same 36 muscle names and one lab's method; the 13 Allen bodies also share a method | Testing one ape against the other apes is too easy. **Tests must hide a whole group** |
 | Mammals with paws or hooves: dog, cat, sheep, mouse, rat, kangaroo rat | Now a real group of six; the horse adds bones only |
-| 7 of the 42 homology groups occur in all 35 legs, 12 in at least 32 (`analysis/group_coverage.txt`) | The shared "muscle plan" is real; group-specific muscles (gluteus maximus in mammals, ambiens in reptiles and birds) are slots that switch on or off |
+| 7 of the 42 homology groups occur in all 35 legs, 12 in at least 32 (`data/legs/coverage.json`) | The shared "muscle plan" is real; group-specific muscles (gluteus maximus in mammals, ambiens in reptiles and birds) are slots that switch on or off |
 | A missing muscle in a model is not always missing in the animal (ape models leave out the obturators) | "Absent" is learned from modellers' choices; treat it with care |
 | Attachments are points, not areas | Areas must be grown on the bone around the points |
 | Muscle volumes for human (41), rat (about 35) and Lucy (about 45, guesses) | Shapes cannot be learned across species; build them by rule, compare with human and rat |
@@ -67,17 +67,17 @@ Learning enters only at steps 3 and 4, and only if it beats plain borrowing.
 
 ## Files
 
-- **Inside:** one format, `leg.json`: bones (mesh, frame), joints (type, axis, limits), muscles (group, origin, insertion, path, area, volume mesh, strength).
-- **Readers:** OpenSim, MuJoCo, SIMM (training data); URDF, glTF (user input).
-- **Limits file:** `limits.json`, one entry per joint: name, type, axis, lower, upper.
-- **Writers:** one function per format. First `write_glb`: each muscle is a named mesh (volume) plus a tube (line with thickness); numbers go into the node's `extras`. FBX, USD or OBJ later mean one more function.
+- **Inside:** one format, `leg.json` (schema in `src/musclegen/leg.py`). Still to add: attachment area, volume mesh, strength per muscle.
+- **Readers:** OpenSim, MuJoCo, SIMM (done, training data); URDF, glTF (to do, user input).
+- **Limits file:** `limits.json`, one entry per joint: name, type, axis, lower, upper (to do).
+- **Writers:** a registry, one function per format (`src/musclegen/export`). `.glb` done: each muscle is a named mesh plus a tube; numbers in the node's `extras`.
 
 ## Milestones
 
 | # | Work | Passes when (proposal) | Stop or change if |
 |---|---|---|---|
-| **1. First picture (done 2 Dec, awaiting your look)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes. Looks like a leg: yes. Looks like anatomy: not yet, shapes are spindles ([results/m1](results/m1/README.md)) | |
-| **2. Dataset (done 2 Dec)** | All bodies into `leg.json`; faults listed; muscle names mapped to the 42 groups | Passed: 37 species load; 96% of ends within 5%; 98% of muscles mapped (`data/README.md`) | |
+| **1. First picture (done 2 Dec, awaiting your look)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes (124 neighbouring pairs, exact intersection). Both ends on the right bone: 36/36. Attachment error vs the real gibbon: median 4.2% of femur length, worst 11.9%. Volume reached/target: median 0.99, FHL 0.61. Looks like a leg: yes. Looks like anatomy: not yet; bellies are spindles and eggs, sheet muscles (gluteals, adductor magnus) should spread over the bone. Limits: one pose; donors share the gibbon's template; human volume proportions assumed. Numbers: `metrics/m1.json` | |
+| **2. Dataset (done 2 Dec)** | All bodies into `leg.json`; faults listed; muscle names mapped to the 42 groups | Passed: 37 species load; 96% of ends within 5%; 98% of muscles mapped (`metrics/build.json`) | |
 | **3. Borrowing baselines** | A: copy from the closest body by bone size. B: bend the donor bone onto the target bone first | Errors reported with a whole group hidden (apes; birds; crocodiles; dog; kangaroo rat; frog) | Fails across groups: keep the tool to groups it knows |
 | **4. Volumes** | Grow shapes; compare with real human and rat muscles | Zero overlap in one pose; overlap score with real shapes above 0.5 | Below 0.3: shapes are not anatomical, rethink the rule |
 | **5. Motion** | Volumes follow the joints; check poses not used in building | Zero overlap in unseen poses; shortening within the preset | Not reachable on a human leg with 20 muscles |

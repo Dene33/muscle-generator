@@ -31,7 +31,7 @@ Collected 30 Nov to 1 Dec 2026. The pipeline in `plan.md` uses what is marked as
 | DiffNeuSim bodies | 290 to 416, human | yes | own | RES for bodies (code Apache 2.0) | [V] | https://github.com/neumovelab/diffneusim |
 | Mouse forelimb (MausSpaun) | 50 | no | MuJoCo | [X] 404 | [X] | https://github.com/AdaptiveMotorControlLab/MausSpaun |
 
-**Dataset version 0 (2 December 2026):** 37 species, one right hind leg each, in one format; see [data/README.md](data/README.md) and `data/legs/gallery.png`.
+**Dataset version 0 (2 December 2026):** 37 species, one right hind leg each, in one format (schema: `src/musclegen/leg.py`; sources and licences: `src/musclegen/sources.py`; picture: `data/legs/gallery.png`).
 
 | Group | Species | Muscles per leg |
 |---|---|---|
@@ -42,9 +42,21 @@ Collected 30 Nov to 1 Dec 2026. The pipeline in `plan.md` uses what is marked as
 | Crocodiles (2) | alligator, Nile crocodile | 36, 37 |
 | Extinct reptiles and dinosaurs (12) | Allosaurus, Archaeopteryx, Coelophysis, Dilophosaurus, Gracilisuchus, Lesothosaurus, Marasuchus, Microraptor, Plateosaurus, Riojasuchus, Tyrannosaurus, Velociraptor | 33 to 38 |
 
-37 species: 24 living, 13 extinct; 35 with anatomical muscles. 1279 muscles, 1254 given a homology group. Of 2558 muscle ends, 2451 (96%) lie within 5% of their bone's size from the bone, 68 further, 39 on bones without a real mesh (`analysis/check_dataset.txt`).
+37 species: 24 living, 13 extinct; 35 with anatomical muscles. 1279 muscles, 1254 given a homology group. Of 2558 muscle ends, 2451 (96%) lie within 5% of their bone's size from the bone, 68 further, 39 on bones without a real mesh (`metrics/build.json`; per leg in `data/legs/summary.json`).
 
 Muscle shapes (volumes): human, 41 muscles and 12 bones (BodyParts3D, CC BY 4.0); rat, about 35 muscles (CC BY 4.0); Lucy, about 45 reconstructed muscles (CC BY 4.0). In `data/volumes/`, not yet matched to the legs.
+
+**Known data faults**
+
+- Lesothosaurus and Velociraptor toes, and the guinea fowl patella, are 8-point placeholder boxes; Australopithecus foot and toes and one Tyrannosaurus toe have no mesh. Ends on these cannot be checked.
+- The big tail muscle (caudofemoralis longus) of reptiles and dinosaurs starts on tail bones that are not drawn, so its origin is "off the bone".
+- The rat has 10 ends further than 5% from their bone; the guinea fowl 16.
+- Alligator, crocodile and bird papers use the labels TA, TC and EDL for different muscles. The map follows each paper's own table; these are marked `medium`.
+- A model that lacks a muscle is not proof that the animal lacks it: the seven ape and monkey models leave out the obturators, gemelli and quadratus femoris, which these animals have.
+- Joint axes of OpenSim CustomJoints are read as successive (body-fixed) rotations. Default poses differ between models (the rat is crouched, the frog stretched).
+- Three models ship two mesh sets under the same file names (horse full and low-poly; Gracilisuchus and Marasuchus current and old). The reader takes the model's own folder first, then the shallowest path, as OpenSim does.
+- None of the BodyParts3D muscle meshes is closed (watertight); they need repair before volume measurements.
+- Some ape muscles tie 3 against 3 donors between two via-point bone sequences (AM, AL, VI); the first sequence seen wins.
 
 **SimTK files:** downloaded by the user on 1 December 2026 (mouse, rat, cat, horse, sheep, guinea fowl, emu) and added to the dataset.
 
