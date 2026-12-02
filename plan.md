@@ -1,6 +1,6 @@
 # Muscle generator: refined plan
 
-Version 2.4, 2 December 2026 (data, first picture and borrowing baselines done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
+Version 2.5, 2 December 2026 (data, first picture, borrowing and shape baselines done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
 
 ## Goal
 
@@ -50,6 +50,7 @@ A preset is a row of numbers. A new muscle type needs a new row, not new code.
 | Muscle volumes for human (41), rat (about 35) and Lucy (about 45, guesses) | Shapes cannot be learned across species; build them by rule, compare with human and rat |
 | Per-muscle strength in 11 anatomical legs: human, cat, sheep, mouse, rat, kangaroo rat, ostrich, tinamou, guinea fowl, alligator, crocodile; none in the apes, dog, frog, chicken, pheasant or extinct ones | Thickness comes from a rule fitted on these 11 |
 | Big tail muscle (CFL) starts on tail bones | If the skeleton has no tail: move it to the pelvis or drop it |
+| Model muscle lines are lines of force, not belly centrelines: 1.5 to 3.5 cm beside the real belly, belly and tendon not marked (human model against BodyParts3D) | Where a belly sits must be learned from real shapes (human, rat) or given by the user |
 
 ## The pipeline
 
@@ -79,7 +80,7 @@ Learning enters only at steps 3 and 4, and only if it beats plain borrowing.
 | **1. First picture (done 2 Dec, awaiting your look)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes (124 neighbouring pairs, exact intersection). Both ends on the right bone: 36/36. Attachment error vs the real gibbon: median 4.2% of femur length, worst 11.9%. Volume reached/target: median 0.99, FHL 0.61. Looks like a leg: yes. Looks like anatomy: not yet; bellies are spindles and eggs, sheet muscles (gluteals, adductor magnus) should spread over the bone. Limits: one pose; donors share the gibbon's template; human volume proportions assumed. Numbers: `metrics/m1.json` | |
 | **2. Dataset (done 2 Dec)** | All bodies into `leg.json`; faults listed; muscle names mapped to the 42 groups | Passed: 37 species load; 96% of ends within 5%; 98% of muscles mapped (`metrics/build.json`) | |
 | **3. Borrowing baselines (done 2 Dec, stop rule met)** | Each of 18 living legs gets every other leg as donor (612 pairs). Bones fitted one by one, anchored on the joint centres. A copy: scale and turn the bone of the donor nearest in limb proportions, among the closest relatives left. B bend: the same, plus stretch (affine). Also vote (per muscle group, the donor whose points agree most with the others) and best donor (an upper bound that peeks at the answer) | Reported. Median distance from each real attachment to the borrowed one, % of femur length, own group seen → hidden (vote): apes and monkeys 5 → 14; birds 17 → 25; crocodiles 26 → 34; dog 17, kangaroo rat 21, frog 14 (no other member to hide). All 18, group hidden: copy 21, bend 21, vote 18, best donor 18, a typical donor 31. Both ends on the right bone: 88%. Bending does not beat copying. Same-lab donors are much closer (apes 5; Allen's dinosaurs to his chicken, pheasant, crocodile 10 to 15) than other labs (birds from five labs 17). Numbers: `metrics/m3.json`; picture: `results/m3/donors.png` | Met: across groups the error is about 3 times larger (apes). Borrow from the target's own group; across groups borrowing finds the right bone, not the right spot |
-| **4. Volumes** | Grow shapes; compare with real human and rat muscles | Zero overlap in one pose; overlap score with real shapes above 0.5 | Below 0.3: shapes are not anatomical, rethink the rule |
+| **4. Volumes (done 2 Dec, stop rule met with model lines)** | Muscles grown on the BodyParts3D human and the rat skeletons and compared voxel by voxel with the real muscles (Dice). Rule chosen on the human: belly along the whole line, flatter width profile (ends 60% of the middle). Tried and dropped: a limb envelope, a pull towards bone, flattening, resting on bone, moving the line into its grown volume | Given each real muscle's centreline: human median 0.64 (90% of muscles above 0.5), rat 0.59 (91%; the rat was not used to choose the rule). Zero overlap. Given the human model's lines of force instead: 0.28 (10% above 0.5). Grown shapes are tubes along the line; real cross-sections are packed polygons, crescents and sheets (gluteals). Numbers: `metrics/m4.json`; pictures: `results/m4/*_slices.png` and `.glb` (grown and real muscles together) | Met with model lines (0.28, below 0.3). The growth rule is not the problem: model lines run 1.5 to 3.5 cm beside the real bellies and do not mark where the belly ends and the tendon starts |
 | **5. Motion** | Volumes follow the joints; check poses not used in building | Zero overlap in unseen poses; shortening within the preset | Not reachable on a human leg with 20 muscles |
 | **6. Repair** | Count limit, moving points, bone reshaping slider | Milestone 5 holds for dog, ostrich and human under a user maximum | |
 | **7. Learning** | Masked model fills in hidden muscles and points | Beats the better baseline with a whole group hidden | Does not: keep borrowing |
@@ -109,5 +110,5 @@ Hardest step: 5. No tool found so far keeps thick muscles overlap-free through t
 
 ## Needed from the user
 
-1. Your look at `results/m1/gibbon.glb` and `results/m3/donors.png`.
-2. Which next: shapes (milestone 4), borrowing from the target's own group; or more work on borrowing across groups first (attachment areas instead of points, bending that follows bone features).
+1. Your look at `results/m1/gibbon.glb`, `results/m3/donors.png` and `results/m4/human_centre.glb`.
+2. Which next: learn where bellies sit from the real human and rat shapes (human to learn, rat to test); or accept tubes along the lines and go on to motion (milestone 5), since buildable wins.

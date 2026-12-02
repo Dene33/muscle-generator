@@ -61,6 +61,9 @@ Muscle shapes (volumes): human, 41 muscles and 12 bones (BodyParts3D, CC BY 4.0)
 - The sheep femur and patella meshes contain sliver triangles reaching 0.3 to 0.5 m away. They have no area, so surface sampling ignores them, but vertex extents are wrong.
 - Two model joint centres lie far from their bones: the rat knee (86% of a femur length from the femur) and the guinea fowl ankle (111% from the tibiotarsus). Bone fitting uses the bone contact point there instead.
 - The alligator has no separate foot: "Pes_digit" is the whole foot and is labelled toes.
+- BodyParts3D meshes are open and in many pieces; a generalised winding number (libigl) fills them. Its right leg has no lumbar spine, sacrum or toe bones, so psoas has no bone at its upper end.
+- The rat volume file names bones only by number. By position: `mesh01` is the pelvis half on the leg's side (`Rat_pelvi1` its mirror copy), `mesh02` the femur, `mesh04` the tibia, `subdivis00/01` the patella and a sesamoid, `Rat_skel*` the foot, `Rat_vert*` the spine. `rectus fem` repeats `M.rectus f` and is left out.
+- The rat's real muscles overlap each other (8% of their voxels lie in two muscles; plantaris is 85% inside the medial gastrocnemius), so grown muscles, which cannot overlap, cannot reach a Dice of 1 there.
 
 **SimTK files:** downloaded by the user on 1 December 2026 (mouse, rat, cat, horse, sheep, guinea fowl, emu) and added to the dataset.
 
