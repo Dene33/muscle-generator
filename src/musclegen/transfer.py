@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from scipy.spatial import cKDTree
+from scipy.spatial.transform import Rotation
 
 from .geometry import surface_points, umeyama
 from .leg import Leg
@@ -36,42 +37,115 @@ def principal_axes(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return values[::-1], vectors[:, ::-1]
 
 
-def fit(
-    source: np.ndarray, target: np.ndarray, iterations: int = 40, trim: float = 0.9, affine_iterations: int = 15
-) -> tuple[np.ndarray, np.ndarray, float]:
-    target_tree, source_tree = cKDTree(target), cKDTree(source)
+Marks = tuple[np.ndarray, np.ndarray]
+NO_MARKS: Marks = (np.empty((0, 3)), np.empty((0, 3)))
+
+
+def sign_starts(source: np.ndarray, target: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
     ws, vs = principal_axes(source)
     wt, vt = principal_axes(target)
-    best = None
+    starts = []
     for sx, sy in [(1, 1), (1, -1), (-1, 1), (-1, -1)]:
         start = vt @ np.diag([sx, sy, sx * sy]) @ vs.T
         if np.linalg.det(start) < 0:
             start = vt @ np.diag([sx, sy, -sx * sy]) @ vs.T
         linear = math.sqrt(wt.sum() / ws.sum()) * start
-        shift = target.mean(0) - linear @ source.mean(0)
-        for _ in range(iterations):
-            d, j = target_tree.query(source @ linear.T + shift, workers=-1)
-            keep = d <= np.quantile(d, trim)
-            linear, shift = umeyama(source[keep], target[j[keep]])
-        moved = source @ linear.T + shift
-        error = target_tree.query(moved, workers=-1)[0].mean() + cKDTree(moved).query(target, workers=-1)[0].mean()
-        if best is None or error < best[0]:
-            best = (error, linear, shift)
-    _, linear, shift = best
-    for _ in range(affine_iterations):
-        d, j = target_tree.query(source @ linear.T + shift, workers=-1)
-        keep = d <= np.quantile(d, trim)
-        inverse = np.linalg.inv(linear)
-        src = np.r_[source[keep], source[source_tree.query(target @ inverse.T - inverse @ shift, workers=-1)[1]]]
-        dst = np.r_[target[j[keep]], target]
-        solution, *_ = np.linalg.lstsq(np.c_[src, np.ones(len(src))], dst, rcond=None)
-        linear, shift = 0.5 * linear + 0.5 * solution[:3].T, 0.5 * shift + 0.5 * solution[3]
+        starts.append((linear, target.mean(0) - linear @ source.mean(0)))
+    return starts
+
+
+def roll_starts(marks: Marks, rolls: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    (a, b), (c, d) = marks[0][:2], marks[1][:2]
+    axis = (d - c) / np.linalg.norm(d - c)
+    align = Rotation.align_vectors([axis], [(b - a) / np.linalg.norm(b - a)])[0].as_matrix()
+    scale = np.linalg.norm(d - c) / np.linalg.norm(b - a)
+    starts = []
+    for k in range(rolls):
+        linear = scale * Rotation.from_rotvec(axis * 2 * math.pi * k / rolls).as_matrix() @ align
+        starts.append((linear, (c + d) / 2 - linear @ (a + b) / 2))
+    return starts
+
+
+def weighted(marks: Marks, share: float, count: int) -> Marks:
+    copies = int(share * count / len(marks[0])) if len(marks[0]) else 0
+    return np.repeat(marks[0], copies, 0).reshape(-1, 3), np.repeat(marks[1], copies, 0).reshape(-1, 3)
+
+
+def stack(points: np.ndarray, extra: np.ndarray) -> np.ndarray:
+    return np.r_[points, extra] if len(extra) else points
+
+
+def chamfer(source: np.ndarray, target_tree: cKDTree, linear: np.ndarray, shift: np.ndarray, workers: int) -> float:
     moved = source @ linear.T + shift
     return (
-        linear,
-        shift,
-        0.5 * (target_tree.query(moved, workers=-1)[0].mean() + cKDTree(moved).query(target, workers=-1)[0].mean()),
+        target_tree.query(moved, workers=workers)[0].mean()
+        + cKDTree(moved).query(target_tree.data, workers=workers)[0].mean()
     )
+
+
+def mark_error(marks: Marks, linear: np.ndarray, shift: np.ndarray) -> float:
+    return float(np.linalg.norm(marks[0] @ linear.T + shift - marks[1], axis=1).mean()) if len(marks[0]) else 0.0
+
+
+def similarity(
+    source: np.ndarray,
+    target: np.ndarray,
+    iterations: int = 40,
+    trim: float = 0.9,
+    marks: Marks = NO_MARKS,
+    mark_share: float = 0.0,
+    rolls: int = 0,
+    workers: int = -1,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    target_tree = cKDTree(target)
+    extra_source, extra_target = weighted(marks, mark_share, len(source))
+    starts = sign_starts(source, target)
+    if rolls and len(marks[0]) >= 2:
+        starts += roll_starts(marks, rolls)
+    best = None
+    for linear, shift in starts:
+        for _ in range(iterations):
+            d, j = target_tree.query(source @ linear.T + shift, workers=workers)
+            keep = d <= np.quantile(d, trim)
+            linear, shift = umeyama(stack(source[keep], extra_source), stack(target[j[keep]], extra_target))
+        error = chamfer(source, target_tree, linear, shift, workers)
+        score = error + mark_error(marks, linear, shift) if len(marks[0]) else error
+        if best is None or score < best[0]:
+            best = (score, linear, shift, error)
+    _, linear, shift, error = best
+    return linear, shift, 0.5 * error
+
+
+def bend(
+    source: np.ndarray,
+    target: np.ndarray,
+    linear: np.ndarray,
+    shift: np.ndarray,
+    iterations: int = 15,
+    trim: float = 0.9,
+    marks: Marks = NO_MARKS,
+    mark_share: float = 0.0,
+    workers: int = -1,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    target_tree, source_tree = cKDTree(target), cKDTree(source)
+    extra_source, extra_target = weighted(marks, mark_share, len(source))
+    for _ in range(iterations):
+        d, j = target_tree.query(source @ linear.T + shift, workers=workers)
+        keep = d <= np.quantile(d, trim)
+        inverse = np.linalg.inv(linear)
+        back = source_tree.query(target @ inverse.T - inverse @ shift, workers=workers)[1]
+        src = stack(np.r_[source[keep], source[back]], extra_source)
+        dst = stack(np.r_[target[j[keep]], target], extra_target)
+        solution, *_ = np.linalg.lstsq(np.c_[src, np.ones(len(src))], dst, rcond=None)
+        linear, shift = 0.5 * linear + 0.5 * solution[:3].T, 0.5 * shift + 0.5 * solution[3]
+    return linear, shift, 0.5 * chamfer(source, target_tree, linear, shift, workers)
+
+
+def fit(
+    source: np.ndarray, target: np.ndarray, iterations: int = 40, trim: float = 0.9, affine_iterations: int = 15
+) -> tuple[np.ndarray, np.ndarray, float]:
+    linear, shift, _ = similarity(source, target, iterations, trim)
+    return bend(source, target, linear, shift, affine_iterations, trim)
 
 
 Carried = dict[str, dict[str, list[tuple[str, np.ndarray]]]]
