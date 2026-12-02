@@ -123,7 +123,9 @@ def slices_figure(shaped: Sculpture, labels: np.ndarray, out: Path, levels=(0.15
             ax.imshow(fields[2][(*window, cut)].T, cmap=ListedColormap(["white", "#9a9a9a"]), origin="lower")
             image = np.ma.masked_less(fields[row][(*window, cut)].T.astype(float), 0)
             ax.imshow(image, cmap=cmap, vmin=0, vmax=len(shaped.units) - 1, origin="lower", interpolation="nearest")
-            ax.set_title(f"{title}, {cut / (span[-1] - span[0] or 1):.0%} along", fontsize=8, color="#333333")
+            ax.set_title(
+                f"{title}, {(cut - span[0]) / (span[-1] - span[0] or 1):.0%} along", fontsize=8, color="#333333"
+            )
             ax.set_axis_off()
     figure.savefig(out)
 
