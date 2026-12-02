@@ -13,3 +13,4 @@ htmlcov/
 /results/**/*.glb
 /results/**/*.png
 /build/
+/results/experiments/
