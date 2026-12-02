@@ -78,6 +78,11 @@ def test_crowding_counts_pairs():
     assert hits == 1 and degree.tolist() == [1, 1, 0]
 
 
+def test_summary_uses_the_lowest_stress(arm, tmp_path):
+    result = stroke.run([arm], tmp_path, [1e12, 0.3e6], samples=50)
+    assert stroke.summary(result)["arm"]["overlapping_pairs"] == 1
+
+
 def test_run_is_seeded(arm, tmp_path):
     a = stroke.run([arm], tmp_path, [0.3e6], seed=3, samples=50)
     b = stroke.run([arm], tmp_path, [0.3e6], seed=3, samples=50)

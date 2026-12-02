@@ -1,0 +1,189 @@
+{
+ "files": {
+  "alligator/osim_analysis.zip": {
+   "bytes": 42861305,
+   "sha256": "efbb65dbb67edad8dd1d739def9b1f37aa50180b55a4982de148b89be583a83f"
+  },
+  "archosaurs13/Allen_OpenSim.zip": {
+   "bytes": 22610915,
+   "sha256": "c8aea92d51020cf8bab980b43fa4417b40984e1c715a031de39b575a65fcf26d"
+  },
+  "australopithecus/Wiseman_dataset.zip": {
+   "bytes": 2744475,
+   "sha256": "d7bc407cc0de90220076f72719f600d5c4d667a4585bd8ce38e0d619a7e0cb69"
+  },
+  "australopithecus/rsos230356_si_003.zip": {
+   "bytes": 140604059,
+   "sha256": "2358f79ccd734cfb506b4e311c74d948c281f47b8b851b6a5a4b73fd3103dae4"
+  },
+  "carnivoran_morphometrics/data.xls": {
+   "bytes": 393216,
+   "sha256": "924f55535572c75cd897bcb84730adb2e7d3b9e9837289ff447cb77e6196ee57"
+  },
+  "cat/Cat Hindlimb.rar": {
+   "bytes": 4482374,
+   "sha256": "3ecdd3f1e958ee5b6aa77ce8593d1c57c6548c41df432aa0b5e906ada731cb3b"
+  },
+  "coelophysis/OpenSim_Model_Files.zip": {
+   "bytes": 2421278,
+   "sha256": "36a48844d4c42bde242a1816354f31f9fb1b78c6b32f25c364a8444e9d1d937d"
+  },
+  "coelophysis/Supplementary.doc": {
+   "bytes": 179200,
+   "sha256": "d3e3c7cdf27d8092d75a77d2ae249883e51a851f854f80197b27e643a289c6fe"
+  },
+  "coelophysis/Table_S2.xlsx": {
+   "bytes": 33586,
+   "sha256": "5df8089ecf0dc65c19dbd4b157e2f5c1753a9ddc921c7a3cff60dfef78d408ae"
+  },
+  "coelophysis/Table_S4.xlsx": {
+   "bytes": 15203,
+   "sha256": "93e5c41ebae36aaca2186b46aefc1bf77f58871d7d5c47e7aeefa7c31ef96e70"
+  },
+  "coelophysis/Table_S5.xlsx": {
+   "bytes": 17527,
+   "sha256": "255c549852fc28f8fffd8d913d1835d0a9ca2bf74111be2700f7d456199777d4"
+  },
+  "emu/Models and code.zip": {
+   "bytes": 14428913,
+   "sha256": "b964ae777e7cad0deffa8f81fbc60b2c8135f9811dfc3d2657e6fc2e000a9385"
+  },
+  "frog/DataSheet2.zip": {
+   "bytes": 5042429,
+   "sha256": "9dad942353c065d818a13cafb19da8b95acfcce2e0daad68c903bea63440e9b0"
+  },
+  "frog/DataSheet3.zip": {
+   "bytes": 20053420,
+   "sha256": "c9ed807b4f41b99f49a4de3956521fb16c6c51bad1cf6b70bcd7418e26fd001e"
+  },
+  "frog/DataSheet4.zip": {
+   "bytes": 14425893,
+   "sha256": "57f35f81736e8084de7faf4f54bbbe2ba8f529d0aa88a49770d7e848661cbaea"
+  },
+  "gracilisuchus/Gracilisuchus.zip": {
+   "bytes": 8557830,
+   "sha256": "578d0f476e8bd8a8ab4342025bca4c62d8da841348495bc663c93c5924710195"
+  },
+  "guinea_fowl/GuineaFowl2020a.zip": {
+   "bytes": 2207455,
+   "sha256": "efcdb17a9b63df8daac72bd6ca7be4f086811bb0766b0220c683400a753bd176"
+  },
+  "horse/Horse ICB.zip": {
+   "bytes": 229015401,
+   "sha256": "b3398dbc6f38f19d3c97a988342f97cd49c9b95fce06428e2cd3161a2ca7964c"
+  },
+  "human_volumes/README_e.html": {
+   "bytes": 19263,
+   "sha256": "f9a90b4d945ad0fe50db45c712e931aa54e52667187b30d7085b6cc394f40107"
+  },
+  "human_volumes/isa_BP3D_4.0_obj_99.zip": {
+   "bytes": 142717267,
+   "sha256": "ac7d9ab0b3d75b4c75445f0f39e3782f309bbb321d2191f449773107ae504793"
+  },
+  "human_volumes/isa_element_parts.txt": {
+   "bytes": 1142159,
+   "sha256": "a3de74423f943b0d724ae8f59b3a817f87c423a544f8db98113b1980817cbeaf"
+  },
+  "human_volumes/isa_parts_list_e.txt": {
+   "bytes": 128086,
+   "sha256": "ab7796deedd49205e77f3609a1cb8c53e2bbee14ecb5c9a6ca05227469780513"
+  },
+  "human_volumes/partof_element_parts.txt": {
+   "bytes": 651179,
+   "sha256": "3f5f6df1028eb122b30de77c711597b6bb8e5541658e5985859fd228adbf88ea"
+  },
+  "human_volumes/partof_parts_list_e.txt": {
+   "bytes": 59351,
+   "sha256": "9224080557053e6f1322f1e13ab27f0ecde0db19bb3b505f0631afad230eeebd"
+  },
+  "kangaroo_rat/KratModel.zip": {
+   "bytes": 560803,
+   "sha256": "62d6ca41872bd718e3f9b976b1d949bde67f7fe51a68d6a9141effa0718f2702"
+  },
+  "kangaroo_rat/Muscle_Architecture.xlsx": {
+   "bytes": 83428,
+   "sha256": "fc0c381b1db25b08ea96a89d38c6056acd85d5665076fb7160beddebe42634d4"
+  },
+  "lagosuchus/Marasuchus_2024v4model.zip": {
+   "bytes": 17165491,
+   "sha256": "5e505e6f7a50cd13ec72e755b047bda666c87d36a84455cb1c0ebab8b8924bc4"
+  },
+  "mouse/Mouse_hindlimb_2024.zip": {
+   "bytes": 16751678,
+   "sha256": "1962538925643dfa423e8ae82a2143591296e17b0b5098a171da7e306de9eb79"
+  },
+  "mouse_docs/S1_Appendix.pdf": {
+   "bytes": 190334,
+   "sha256": "a003f40174ffe1297f87dac50b0f97fd6efbf0c6cc29dc50610e0a1aea056f3e"
+  },
+  "ostrich_hutchinson/Models_and_Motion.zip": {
+   "bytes": 4916114,
+   "sha256": "6d31d9c6192cd776610302f6d506bd0961f2206656d22287f6b70d84a99bca76"
+  },
+  "primates/Primate_models.zip": {
+   "bytes": 20510615,
+   "sha256": "6cb8e29ad6d7664beb19ed8f5f6aadeef0153f49dd0aea052135c846768f6181"
+  },
+  "quadruped_sellers/SI.zip": {
+   "bytes": 13819008,
+   "sha256": "4964088c825c2c4fb1aeddbd9914c11533cd1b134747551976f6c721981aef00"
+  },
+  "rajagopal/LICENSE.txt": {
+   "bytes": 14,
+   "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed"
+  },
+  "rajagopal/Rajagopal2016.osim": {
+   "bytes": 874820,
+   "sha256": "3f5c5f23e486073f2ad2aa4a4967ffe2fcdd582b1e355512bc54f70c36376bf4"
+  },
+  "rat/rat_hindlimb_0.2.zip": {
+   "bytes": 6163557,
+   "sha256": "e4244cb384a3019f7f0209281066449f94366fdd34bdbb7ac2dd8d45f011e607"
+  },
+  "rat_volumes/origins_insertions.pptx": {
+   "bytes": 7289264,
+   "sha256": "8a7c81f377367ae14c2da3865cfcdd904b3c9b5977f4f634cd72b220f2a4b6ac"
+  },
+  "rat_volumes/rat_hindlimb_color.3ds": {
+   "bytes": 11835422,
+   "sha256": "a4fc1a644bfab9355d40c4bf4e9fbbc5c41cb3dbc8130e462989a817e3a38753"
+  },
+  "riojasuchus/Riojasuchus.zip": {
+   "bytes": 7694669,
+   "sha256": "7bced1755f99618cf2254fa13c4f5a06efa9d5da8b78773475140be8c70e9cf0"
+  },
+  "sheep/Sheep Hind Limb Model Lerner et al.zip": {
+   "bytes": 2461021,
+   "sha256": "98d2a93f418c8360a4c1ca16ef91687792eb8bcde4103a76d89d0e3ded622130"
+  },
+  "tinamou/S1_model.zip": {
+   "bytes": 9195435,
+   "sha256": "063a8c3872a0dea43db9da58a08fb5c456e1317dbd7d7c8172bb6c7e34a94c2d"
+  },
+  "trex/Hutchinson_Trex.zip": {
+   "bytes": 1372417,
+   "sha256": "19709d3dd4ca18173a60ae39c5fd751d278da7e1088971c34cddfb92a06f69d3"
+  },
+  "turtles/turtles.xlsx": {
+   "bytes": 93247,
+   "sha256": "3b5ef9c8717b4e3f54720d488fb0f1512421444d46c9741bf480b14462d0664f"
+  },
+  "velociraptor/Velociraptor.zip": {
+   "bytes": 1285393,
+   "sha256": "55b21ca4da79226ed4e984f54254b8b377589419b6e91f061057a3347bcb5b8f"
+  }
+ },
+ "git": {
+  "MS-Human-700": "2d686957aefd5739cf4d2859a6acfd94c8f84400",
+  "MuSkeMo": "724699cc0ce5734ad9611a2eada95612da0a7420",
+  "MusculoskeletalDog": "2e87897e78cc99ecfcab930869a5b68c0fb1605a",
+  "cat-balance": "a8987d2ac0348d9fe543c056be1dac78c2f29db7",
+  "comparative": "4a49762375a03905da8c745fc9054dc59a427cc1",
+  "mouse-reach-mjx-neurips": "8c3ab2e2b4b3390e69ab96c012d94ae6b6da40d8",
+  "mujoco150_KM": "9a94e7b0fd71e09f91b666d900c9b09477c1d086",
+  "musclemimic_models": "001b723e1be89a055a4cf79d23e2e7aaf968fb40",
+  "myo_sim": "5cd36ee4d823bced6cbd7c02424458ed0fefb2b2",
+  "ostrichrl": "206a6038bf0e67850b7f3fb3f16d74b7ff88f010",
+  "simFrog": "968ae6ba2c7f1789331faf9eeba86573953c2dd0"
+ }
+}

@@ -1,0 +1,20 @@
+target: gibbon
+donors: [bonobo, chimpanzee, gorilla, orangutan, siamang, macaque]
+reference: human
+stress_pa: 300000.0
+specific_tension_n_per_cm2: 60.0
+fit_samples: 6000
+snap_samples: 60000
+min_donors: 3
+voxels_per_leg: 330
+grid_pad_radii: 4
+route_margin_voxels: 1.5
+route_iterations: 80
+candidate_reach: 3.5
+neighbours: 8
+growth_rounds: 800
+growth_tolerance: 0.02
+mesh_sigma: 0.8
+mesh_level: 0.55
+tube_sides: 14
+writer: glb

@@ -149,3 +149,18 @@ def analyse(
 def run(bodies: list[Body], root: Path, stresses: list[float], seed: int = 0, samples: int = 1500) -> dict:
     rng = np.random.default_rng(seed)
     return {body.name: analyse(body, root, rng, stresses, samples) for body in bodies}
+
+
+def summary(result: dict) -> dict:
+    out = {}
+    for name, body in result.items():
+        natural = body["by_stress"][min(body["by_stress"], key=float)]
+        out[name] = dict(
+            muscles=body["muscles"],
+            stroke_whole_median=body["stroke_whole"][1],
+            stroke_one_joint_median=body["stroke_one_joint"][1],
+            share_whole_under_0_35=body["stroke_whole_share_under"]["0.35"],
+            overlapping_pairs=natural["overlapping_pairs"],
+            muscles_overlapping=natural["muscles_overlapping"],
+        )
+    return out
