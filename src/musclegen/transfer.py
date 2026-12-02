@@ -87,6 +87,24 @@ def mark_error(marks: Marks, linear: np.ndarray, shift: np.ndarray) -> float:
     return float(np.linalg.norm(marks[0] @ linear.T + shift - marks[1], axis=1).mean()) if len(marks[0]) else 0.0
 
 
+def icp(
+    source: np.ndarray,
+    target: np.ndarray,
+    target_tree: cKDTree,
+    start: tuple[np.ndarray, np.ndarray],
+    iterations: int,
+    trim: float,
+    extra: Marks,
+    workers: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    linear, shift = start
+    for _ in range(iterations):
+        d, j = target_tree.query(source @ linear.T + shift, workers=workers)
+        keep = d <= np.quantile(d, trim)
+        linear, shift = umeyama(stack(source[keep], extra[0]), stack(target[j[keep]], extra[1]))
+    return linear, shift
+
+
 def similarity(
     source: np.ndarray,
     target: np.ndarray,
@@ -96,23 +114,24 @@ def similarity(
     mark_share: float = 0.0,
     rolls: int = 0,
     workers: int = -1,
+    refine: int = 0,
 ) -> tuple[np.ndarray, np.ndarray, float]:
     target_tree = cKDTree(target)
-    extra_source, extra_target = weighted(marks, mark_share, len(source))
+    extra = weighted(marks, mark_share, len(source))
     starts = sign_starts(source, target)
     if rolls and len(marks[0]) >= 2:
         starts += roll_starts(marks, rolls)
     best = None
-    for linear, shift in starts:
-        for _ in range(iterations):
-            d, j = target_tree.query(source @ linear.T + shift, workers=workers)
-            keep = d <= np.quantile(d, trim)
-            linear, shift = umeyama(stack(source[keep], extra_source), stack(target[j[keep]], extra_target))
+    for start in starts:
+        linear, shift = icp(source, target, target_tree, start, iterations, trim, extra, workers)
         error = chamfer(source, target_tree, linear, shift, workers)
         score = error + mark_error(marks, linear, shift) if len(marks[0]) else error
         if best is None or score < best[0]:
             best = (score, linear, shift, error)
     _, linear, shift, error = best
+    if refine:
+        linear, shift = icp(source, target, target_tree, (linear, shift), refine, trim, extra, workers)
+        error = chamfer(source, target_tree, linear, shift, workers)
     return linear, shift, 0.5 * error
 
 

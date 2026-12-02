@@ -286,6 +286,14 @@ SOURCES = [
     allen("velociraptor", "Velociraptor/veloc_J13jrh.osim", "Velociraptor"),
 ]
 
+CLADE = {
+    "primates": "mammals",
+    "other mammals": "mammals",
+    "birds": "archosaurs",
+    "crocodiles": "archosaurs",
+    "extinct": "archosaurs",
+    "frogs": "amphibians",
+}
 BY_ID = {s.id: s for s in SOURCES}
 
 

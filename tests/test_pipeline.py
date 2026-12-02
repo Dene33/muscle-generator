@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from musclegen import dataset, m1, stroke
+from musclegen import borrow, dataset, m1, m3, stroke
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA, GOLDEN = ROOT / "data", ROOT / "tests" / "golden"
@@ -92,3 +92,22 @@ def test_m1_coarse_end_to_end(tmp_path):
     assert summary["same_bones"] == summary["muscles"] == 36
     assert summary["attachment_error_median"] < 0.06
     assert (tmp_path / "gibbon.glb").stat().st_size > 1e6
+
+
+@pytest.mark.integration
+@needs_data
+def test_m3_borrows_within_apes_and_does_not_depend_on_workers():
+    ids = ["gibbon", "siamang", "macaque", "dog", "alligator"]
+    reports = []
+    for workers in (1, 3):
+        params = borrow.Params(folds={"apes": ["gibbon"]}, samples=1500, workers=workers)
+        skeletons = borrow.skeletons(DATA / "legs", params, ids)
+        reports.append(m3.build_report(borrow.pairs(skeletons, params), skeletons, params))
+    assert json.dumps(reports[0], sort_keys=True) == json.dumps(reports[1], sort_keys=True)
+    pairs = {p["donor"]: p for p in reports[0]["pairs"]}
+    assert pairs["siamang"]["bend"]["median"] < 0.07 and pairs["siamang"]["bend"]["same_region"] == 1
+    assert pairs["siamang"]["joint_error"] < 0.05
+    assert pairs["alligator"]["bend"]["median"] > pairs["siamang"]["bend"]["median"]
+    gibbon = reports[0]["choices"]["gibbon"]["hidden"]
+    assert gibbon["bend"]["donor"] in {"siamang", "macaque"} and gibbon["vote"]["donor"] == "2 primates"
+    assert m3.summary({**reports[0], "pairs": reports[0]["pairs"]})["targets"] == 1

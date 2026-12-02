@@ -1,0 +1,18 @@
+folds:
+  primates: [primates]
+  birds: [birds, extinct]
+  crocodiles: [crocodiles, extinct]
+  dog: [dog]
+  kangaroo_rat: [kangaroo_rat]
+  frog: [frogs]
+samples: 3000
+pelvis_crop: 1.5
+joint_tolerance: 0.25
+contact_share: 0.02
+mark_share: 0.2
+rolls: 8
+screen: 10
+iterations: 40
+affine_iterations: 15
+trim: 0.9
+workers: 6
