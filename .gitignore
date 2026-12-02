@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+/data/raw/
+/data/extracted/
+/data/legs/
+/data/volumes/
+/data/legs_v0.json
+/results/**/*.glb
+/results/**/*.png
+/build/

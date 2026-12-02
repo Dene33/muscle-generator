@@ -1,0 +1,113 @@
+# Muscle generator: refined plan
+
+Version 2.2, 2 December 2026 (data and first picture done). Earlier version: [plan_v1.md](plan_v1.md). Data and links: [resources.md](resources.md), [data/README.md](data/README.md). Gate numbers marked (proposal) are not agreed yet.
+
+## Goal
+
+Give it a skeleton. It returns muscles as shaped volumes with their attachment areas on the bones: as close to real anatomy as possible, but always buildable (no overlaps, within the actuator limits).
+
+## Decisions (all from the user)
+
+| Topic | Decision |
+|---|---|
+| Use | A robot to be built; muscles replace motors |
+| First success | Looks like anatomy; strength only reported |
+| Conflict | Buildable wins |
+| Species | One entity; animals with bones inside only |
+| First region | Hind limb or leg |
+| Input | Bone meshes and joints, from URDF or rigged glTF; joint types and limits in a separate file when the skeleton has none |
+| Input later | glTF without a rig; robot URDFs (motors removed) are nice to have |
+| Output | Lines with thickness, and closed volumes; `.glb` only for now, other formats must be easy to add |
+| Shape | Shaped volumes from the start, not round rods |
+| Actuator | Editable settings, default natural muscle, never tied to a product |
+| Muscle count | User's maximum; default like real legs (20 to 50) |
+| Reshaping bones | Amount set by the user |
+| Data | Existing data only; licences kept as labels |
+| Compute | Laptop; rent if needed |
+| Judge | Assistant first, then user |
+
+## Actuator presets
+
+| Preset | Pull per area | Shortening | Meaning |
+|---|---|---|---|
+| **Natural muscle (default)** | 0.3 MPa | up to 40% | Like an animal's muscle |
+| Air muscle sold today (called "fluid muscle" in version 1) | from a datasheet | 20 to 25% | A rubber hose in a fibre net; air makes it fatter and shorter |
+| Free | none | none | Pure anatomy, or muscles not invented yet |
+
+A preset is a row of numbers. A new muscle type needs a new row, not new code.
+
+## What the data can and cannot teach
+
+| Fact | Consequence for the plan |
+|---|---|
+| 37 species, one leg each, 24 living; 35 with anatomical muscles (horse and emu lump muscles by action) | Enough for transfer and a small model, not for a large generator |
+| 13 are extinct; their muscles are guesses made from living relatives | May be used for training, never as the truth in a test |
+| The seven apes and monkeys use the same 36 muscle names and one lab's method; the 13 Allen bodies also share a method | Testing one ape against the other apes is too easy. **Tests must hide a whole group** |
+| Mammals with paws or hooves: dog, cat, sheep, mouse, rat, kangaroo rat | Now a real group of six; the horse adds bones only |
+| 7 of the 42 homology groups occur in all 35 legs, 12 in at least 32 (`analysis/group_coverage.txt`) | The shared "muscle plan" is real; group-specific muscles (gluteus maximus in mammals, ambiens in reptiles and birds) are slots that switch on or off |
+| A missing muscle in a model is not always missing in the animal (ape models leave out the obturators) | "Absent" is learned from modellers' choices; treat it with care |
+| Attachments are points, not areas | Areas must be grown on the bone around the points |
+| Muscle volumes for human (41), rat (about 35) and Lucy (about 45, guesses) | Shapes cannot be learned across species; build them by rule, compare with human and rat |
+| Per-muscle strength in 11 anatomical legs: human, cat, sheep, mouse, rat, kangaroo rat, ostrich, tinamou, guinea fowl, alligator, crocodile; none in the apes, dog, frog, chicken, pheasant or extinct ones | Thickness comes from a rule fitted on these 11 |
+| Big tail muscle (CFL) starts on tail bones | If the skeleton has no tail: move it to the pelvis or drop it |
+
+## The pipeline
+
+1. **Read** the skeleton and its limits.
+2. **Match bones:** which bone is pelvis, thigh, shank, foot; put each in a standard frame.
+3. **Borrow** attachments from the most similar bodies, one slot per shared muscle (42 groups).
+4. **Choose** until the count is under the maximum: merge similar, drop weak.
+5. **Route** each path around the bones.
+6. **Grow volumes:** every bit of free space around the bones belongs to one muscle at most, so overlap is impossible by construction in that pose.
+7. **Bend and check** every joint: overlap, shortening, squeezing.
+8. **Repair:** move points, change paths, reshape bones, merge, drop. Back to 5.
+9. **Write** `.glb` plus a report.
+
+Learning enters only at steps 3 and 4, and only if it beats plain borrowing.
+
+## Files
+
+- **Inside:** one format, `leg.json`: bones (mesh, frame), joints (type, axis, limits), muscles (group, origin, insertion, path, area, volume mesh, strength).
+- **Readers:** OpenSim, MuJoCo, SIMM (training data); URDF, glTF (user input).
+- **Limits file:** `limits.json`, one entry per joint: name, type, axis, lower, upper.
+- **Writers:** one function per format. First `write_glb`: each muscle is a named mesh (volume) plus a tube (line with thickness); numbers go into the node's `extras`. FBX, USD or OBJ later mean one more function.
+
+## Milestones
+
+| # | Work | Passes when (proposal) | Stop or change if |
+|---|---|---|---|
+| **1. First picture (done 2 Dec, awaiting your look)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes. Looks like a leg: yes. Looks like anatomy: not yet, shapes are spindles ([results/m1](results/m1/README.md)) | |
+| **2. Dataset (done 2 Dec)** | All bodies into `leg.json`; faults listed; muscle names mapped to the 42 groups | Passed: 37 species load; 96% of ends within 5%; 98% of muscles mapped (`data/README.md`) | |
+| **3. Borrowing baselines** | A: copy from the closest body by bone size. B: bend the donor bone onto the target bone first | Errors reported with a whole group hidden (apes; birds; crocodiles; dog; kangaroo rat; frog) | Fails across groups: keep the tool to groups it knows |
+| **4. Volumes** | Grow shapes; compare with real human and rat muscles | Zero overlap in one pose; overlap score with real shapes above 0.5 | Below 0.3: shapes are not anatomical, rethink the rule |
+| **5. Motion** | Volumes follow the joints; check poses not used in building | Zero overlap in unseen poses; shortening within the preset | Not reachable on a human leg with 20 muscles |
+| **6. Repair** | Count limit, moving points, bone reshaping slider | Milestone 5 holds for dog, ostrich and human under a user maximum | |
+| **7. Learning** | Masked model fills in hidden muscles and points | Beats the better baseline with a whole group hidden | Does not: keep borrowing |
+| **8. Tool** | Command line: skeleton + limits + settings in, `.glb` + report out | Five test skeletons work | |
+| **9. Robots (nice to have)** | URDF in, motors removed, bones invented around the links | | |
+| **10. Hardware (later)** | One joint with a real actuator | | |
+
+**Five test skeletons (proposal):** a hidden ape, dog, ostrich, alligator, and a made-up creature with stretched bones.
+
+Hardest step: 5. No tool found so far keeps thick muscles overlap-free through the whole motion of a leg.
+
+## How "looks like anatomy" is measured (proposal)
+
+- Share of real muscle groups present.
+- Share with both ends on the correct bone.
+- Distance from the real attachment, divided by bone size (the data itself is about 0.5% off the bone, so differences under 1% mean nothing).
+- Shape overlap with real volumes (human, rat).
+- My judgement on rendered pictures, then yours.
+
+## Risks
+
+1. **Motion overlap** (milestone 5).
+2. **Same-lab data:** scores may look good because the sources share a template.
+3. **Few non-primate mammals.**
+4. **Anatomy versus stroke:** at 40% some real muscles still do not fit; they must be rerouted or dropped.
+5. **Licences:** CC BY, CC0, MIT and Apache sources cover most of this; frog, homology table and cat-balance show no licence, so a released model should leave them out or ask.
+
+## Needed from the user
+
+1. Your look at `results/m1/gibbon.glb`.
+2. Which next: shapes (milestone 4) or borrowing across groups (milestone 3).
