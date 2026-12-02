@@ -50,24 +50,28 @@ def fit(
         linear = math.sqrt(wt.sum() / ws.sum()) * start
         shift = target.mean(0) - linear @ source.mean(0)
         for _ in range(iterations):
-            d, j = target_tree.query(source @ linear.T + shift)
+            d, j = target_tree.query(source @ linear.T + shift, workers=-1)
             keep = d <= np.quantile(d, trim)
             linear, shift = umeyama(source[keep], target[j[keep]])
         moved = source @ linear.T + shift
-        error = target_tree.query(moved)[0].mean() + cKDTree(moved).query(target)[0].mean()
+        error = target_tree.query(moved, workers=-1)[0].mean() + cKDTree(moved).query(target, workers=-1)[0].mean()
         if best is None or error < best[0]:
             best = (error, linear, shift)
     _, linear, shift = best
     for _ in range(affine_iterations):
-        d, j = target_tree.query(source @ linear.T + shift)
+        d, j = target_tree.query(source @ linear.T + shift, workers=-1)
         keep = d <= np.quantile(d, trim)
         inverse = np.linalg.inv(linear)
-        src = np.r_[source[keep], source[source_tree.query(target @ inverse.T - inverse @ shift)[1]]]
+        src = np.r_[source[keep], source[source_tree.query(target @ inverse.T - inverse @ shift, workers=-1)[1]]]
         dst = np.r_[target[j[keep]], target]
         solution, *_ = np.linalg.lstsq(np.c_[src, np.ones(len(src))], dst, rcond=None)
         linear, shift = 0.5 * linear + 0.5 * solution[:3].T, 0.5 * shift + 0.5 * solution[3]
     moved = source @ linear.T + shift
-    return linear, shift, 0.5 * (target_tree.query(moved)[0].mean() + cKDTree(moved).query(target)[0].mean())
+    return (
+        linear,
+        shift,
+        0.5 * (target_tree.query(moved, workers=-1)[0].mean() + cKDTree(moved).query(target, workers=-1)[0].mean()),
+    )
 
 
 Carried = dict[str, dict[str, list[tuple[str, np.ndarray]]]]
