@@ -1,0 +1,165 @@
+import math
+from dataclasses import dataclass
+
+import numpy as np
+import trimesh
+from scipy import ndimage
+from scipy.spatial import cKDTree
+
+from .geometry import surface_points
+
+
+@dataclass(frozen=True)
+class Grid:
+    lo: np.ndarray
+    h: float
+    shape: np.ndarray
+
+    @classmethod
+    def around(cls, points: np.ndarray, pad: float, h: float) -> "Grid":
+        lo, hi = points.min(0) - pad, points.max(0) + pad
+        return cls(lo, h, np.ceil((hi - lo) / h).astype(int) + 1)
+
+    @property
+    def voxel(self) -> float:
+        return self.h**3
+
+    def index(self, x) -> np.ndarray:
+        return np.clip(np.round((np.asarray(x) - self.lo) / self.h).astype(int), 0, self.shape - 1)
+
+    def sample(self, field: np.ndarray, x) -> np.ndarray:
+        return ndimage.map_coordinates(field, ((np.asarray(x) - self.lo) / self.h).T, order=1, mode="nearest")
+
+    def gradient(self, field: np.ndarray, x: np.ndarray) -> np.ndarray:
+        step = np.eye(3) * self.h
+        return np.array(
+            [(self.sample(field, x + step[c]) - self.sample(field, x - step[c])) / (2 * self.h) for c in range(3)]
+        ).T
+
+
+def bone_occupancy(meshes: list[trimesh.Trimesh], grid: Grid, max_samples: int = 3_000_000) -> np.ndarray:
+    bone = np.zeros(grid.shape, bool)
+    for mesh in meshes:
+        count = int(mesh.area / (grid.h * 0.4) ** 2) + 1000
+        q = np.round((surface_points(mesh, min(count, max_samples)) - grid.lo) / grid.h).astype(int)
+        q = q[np.all((q >= 0) & (q < grid.shape), 1)]
+        if not len(q):
+            continue
+        a, b = np.maximum(q.min(0) - 3, 0), np.minimum(q.max(0) + 4, grid.shape)
+        occupied = np.zeros(b - a, bool)
+        local = q - a
+        occupied[local[:, 0], local[:, 1], local[:, 2]] = True
+        occupied = ndimage.binary_fill_holes(ndimage.binary_closing(occupied, iterations=2))
+        bone[a[0] : b[0], a[1] : b[1], a[2] : b[2]] |= occupied
+    return bone
+
+
+def resample(path: np.ndarray, step: float, minimum: int = 8) -> np.ndarray:
+    length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    s = np.linspace(0, length[-1], max(int(length[-1] / step), minimum))
+    return np.array([np.interp(s, length, path[:, c]) for c in range(3)]).T
+
+
+def route(path: np.ndarray, distance: np.ndarray, grid: Grid, margin: float, iterations: int = 80) -> np.ndarray:
+    x = resample(path, grid.h)
+    for _ in range(iterations):
+        inner = x[2:-2]
+        bad = grid.sample(distance, inner) < margin
+        if not bad.any():
+            break
+        g = grid.gradient(distance, inner)
+        g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-12
+        inner[bad] += g[bad] * grid.h
+        x[2:-2] = inner
+        x[2:-2] = 0.5 * x[2:-2] + 0.25 * (x[1:-3] + x[3:-1])
+    return x
+
+
+def belly(line: np.ndarray, nearest: np.ndarray, trim: float = 0.05) -> np.ndarray:
+    best, start = (0, 0, 0), 0
+    for end in range(1, len(line) + 1):
+        if end == len(line) or nearest[end] != nearest[start]:
+            run = np.linalg.norm(np.diff(line[start:end], axis=0), axis=1).sum() if end - start > 1 else 0
+            if run > best[0]:
+                best = (run, start, end)
+            start = end
+    _, a, b = best
+    n = len(line)
+    a, b = max(a, int(trim * n)), min(b, int((1 - trim) * n))
+    return line[a : max(b, a + 3)]
+
+
+def profile(count: int) -> np.ndarray:
+    t = np.linspace(0, 1, count)
+    return 0.35 + 0.65 * np.sin(np.pi * t) ** 0.7
+
+
+def belly_radius(spine: np.ndarray, volume: float) -> tuple[float, float, np.ndarray]:
+    shape = profile(len(spine))
+    length = np.linalg.norm(np.diff(spine, axis=0), axis=1).sum()
+    radius = (volume / (math.pi * length * (shape**2).mean())) ** 0.5
+    return length, radius, shape
+
+
+def candidates(
+    spine: np.ndarray, widths: np.ndarray, pad: float, bone: np.ndarray, grid: Grid, neighbours: int = 8
+) -> tuple[np.ndarray, np.ndarray]:
+    a = np.maximum(grid.index(spine.min(0) - pad), 0)
+    b = np.minimum(grid.index(spine.max(0) + pad) + 1, grid.shape)
+    cells = np.stack(np.meshgrid(*[np.arange(a[c], b[c]) for c in range(3)], indexing="ij"), -1).reshape(-1, 3)
+    cells = cells[~bone[cells[:, 0], cells[:, 1], cells[:, 2]]]
+    k = min(neighbours, len(spine))
+    d, j = cKDTree(spine).query(grid.lo + cells * grid.h, k=k, distance_upper_bound=pad)
+    if k == 1:
+        d, j = d[:, None], j[:, None]
+    score = np.where(np.isfinite(d), d / widths[np.minimum(j, len(spine) - 1)], np.inf).min(1)
+    keep = np.isfinite(score)
+    return np.ravel_multi_index(cells[keep].T, grid.shape).astype(np.int64), score[keep].astype(np.float32)
+
+
+def grow(
+    units: list[tuple[np.ndarray, np.ndarray]],
+    target: np.ndarray,
+    grid: Grid,
+    rounds: int = 800,
+    tolerance: float = 0.02,
+    step: tuple[float, float] = (0.9, 1.1),
+) -> tuple[np.ndarray, int]:
+    cells = np.concatenate([u[0] for u in units])
+    scores = np.concatenate([u[1] for u in units])
+    owners = np.concatenate([np.full(len(u[0]), i, np.int16) for i, u in enumerate(units)])
+    order = np.argsort(cells, kind="stable")
+    cells, scores, owners = cells[order], scores[order], owners[order]
+    starts = np.flatnonzero(np.r_[True, cells[1:] != cells[:-1]])
+    segment = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, len(cells)]))
+    tau = np.full(len(units), float(np.median(scores)))
+    done = 0
+    while done < rounds:
+        done += 1
+        normal = scores / tau[owners]
+        normal[normal >= 1] = np.inf
+        best = np.minimum.reduceat(normal, starts)
+        hit = np.isfinite(normal) & (normal == best[segment])
+        hit_segment = segment[hit]
+        first = np.r_[True, hit_segment[1:] != hit_segment[:-1]]
+        win_cells, win_owners = cells[hit][first], owners[hit][first]
+        ratio = target / np.maximum(np.bincount(win_owners, minlength=len(units)) * grid.voxel, grid.voxel)
+        if np.all(np.abs(ratio - 1) < tolerance):
+            break
+        tau *= np.clip(ratio, *step) ** (1 / 3)
+    owner = np.full(np.prod(grid.shape), -1, np.int16)
+    owner[win_cells] = win_owners
+    return owner.reshape(grid.shape), done
+
+
+def keep_main_piece(owner: np.ndarray, unit: int, seeds: np.ndarray) -> None:
+    mask = owner == unit
+    if not mask.any():
+        return
+    labels, count = ndimage.label(mask, structure=np.ones((3, 3, 3)))
+    if count <= 1:
+        return
+    hits = np.bincount(labels[tuple(seeds.T)], minlength=count + 1)
+    hits[0] = 0
+    keep = hits.argmax() if hits.max() > 0 else np.bincount(labels.ravel())[1:].argmax() + 1
+    owner[mask & (labels != keep)] = -1

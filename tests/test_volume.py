@@ -1,0 +1,90 @@
+import numpy as np
+import pytest
+import trimesh
+from scipy import ndimage
+
+from musclegen import meshing, volume
+
+
+def ball_grid(h=0.01):
+    grid = volume.Grid.around(np.array([[-0.3, -0.3, -0.3], [0.3, 0.3, 0.3]]), 0.0, h)
+    sphere = trimesh.creation.icosphere(subdivisions=3, radius=0.1)
+    bone = volume.bone_occupancy([sphere], grid)
+    return grid, bone, sphere
+
+
+def test_grid_index_and_sample():
+    grid = volume.Grid(np.zeros(3), 0.5, np.array([4, 4, 4]))
+    assert grid.index([[0.74, 0, 5]]).tolist() == [[1, 0, 3]]
+    field = np.arange(64, dtype=float).reshape(4, 4, 4)
+    assert grid.sample(field, [[0.25, 0, 0]])[0] == pytest.approx(8)
+    np.testing.assert_allclose(grid.gradient(field, np.array([[0.75, 0.75, 0.75]])), [[32, 8, 2]])
+
+
+def test_bone_occupancy_is_solid():
+    grid, bone, _ = ball_grid()
+    centre = tuple(grid.index([[0, 0, 0]])[0])
+    assert bone[centre]
+    filled = bone.sum() * grid.voxel
+    assert filled == pytest.approx(4 / 3 * np.pi * 0.1**3, rel=0.25)
+
+
+def test_route_moves_line_out_of_bone():
+    grid, bone, _ = ball_grid()
+    distance = ndimage.distance_transform_edt(~bone, sampling=grid.h)
+    line = volume.route(np.array([[-0.25, 0.095, 0], [0.25, 0.095, 0]]), distance, grid, 1.5 * grid.h)
+    assert (grid.sample(distance, line[2:-2]) > 0).all()
+    np.testing.assert_array_equal(line[0], [-0.25, 0.095, 0])
+
+
+def test_belly_picks_longest_run():
+    line = np.c_[np.linspace(0, 1, 101), np.zeros(101), np.zeros(101)]
+    nearest = np.array(["a"] * 30 + ["b"] * 71)
+    spine = volume.belly(line, nearest)
+    assert spine[0, 0] == pytest.approx(0.3) and spine[-1, 0] == pytest.approx(0.94)
+
+
+def test_belly_radius_matches_volume():
+    spine = np.c_[np.zeros(50), np.zeros(50), np.linspace(0, 1, 50)]
+    length, radius, shape = volume.belly_radius(spine, 0.01)
+    assert length == pytest.approx(1)
+    assert np.pi * length * ((radius * shape) ** 2).mean() == pytest.approx(0.01)
+
+
+def test_growth_shares_no_voxel_and_meets_targets():
+    grid = volume.Grid(np.zeros(3), 0.01, np.array([40, 40, 40]))
+    bone = np.zeros(grid.shape, bool)
+    spines = [np.c_[np.full(20, x), np.full(20, 0.2), np.linspace(0.05, 0.35, 20)] for x in (0.15, 0.25)]
+    target = np.array([3e-4, 1.5e-4])
+    units = []
+    for spine, vol in zip(spines, target, strict=True):
+        _, radius, shape = volume.belly_radius(spine, vol)
+        units.append(volume.candidates(spine, radius * shape, 3.5 * radius * shape.max() + 2 * grid.h, bone, grid))
+    owner, rounds = volume.grow(units, target, grid)
+    reached = np.array([(owner == i).sum() * grid.voxel for i in range(2)])
+    np.testing.assert_allclose(reached / target, 1, atol=0.1)
+    assert rounds <= 800
+    owner[0, 0, 0] = 0
+    volume.keep_main_piece(owner, 0, grid.index(spines[0]))
+    assert owner[0, 0, 0] == -1
+
+
+def test_meshing_overlap_and_depth():
+    grid = volume.Grid(np.zeros(3), 0.01, np.array([30, 30, 30]))
+    idx = np.indices(grid.shape).transpose(1, 2, 3, 0) * grid.h
+
+    def ball(centre):
+        return np.linalg.norm(idx - centre, axis=-1) < 0.06
+
+    a, b, c = (
+        meshing.surface(ball(np.array(p)), grid) for p in ([0.1, 0.15, 0.15], [0.25, 0.15, 0.15], [0.12, 0.15, 0.15])
+    )
+    assert a.is_watertight and a.volume > 0
+    pairs = {(x, y): v for x, y, v in meshing.overlaps({"a": a, "b": b, "c": c})}
+    assert pairs[("a", "c")] > 0 and pairs.get(("a", "b"), 0) == 0
+    lone = np.zeros(grid.shape, bool)
+    lone[5, 5, 5] = True
+    assert meshing.surface(lone, grid, sigma=3) is None
+    depth = ndimage.distance_transform_edt(ball(np.array([0.1, 0.15, 0.15])), sampling=grid.h)
+    inside = meshing.depth_in_bone(c, depth, grid)
+    assert inside["max_depth_mm"] > 10 and 0 < inside["share_deeper_than_1_voxel"] < 1
