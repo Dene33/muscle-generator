@@ -7,6 +7,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from .geometry import surface_points
+from .kernels import winners
 
 
 @dataclass(frozen=True)
@@ -131,24 +132,19 @@ def grow(
     order = np.argsort(cells, kind="stable")
     cells, scores, owners = cells[order], scores[order], owners[order]
     starts = np.flatnonzero(np.r_[True, cells[1:] != cells[:-1]])
-    segment = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, len(cells)]))
+    ends = np.r_[starts[1:], len(cells)]
     tau = np.full(len(units), float(np.median(scores)))
     done = 0
     while done < rounds:
         done += 1
-        normal = scores / tau[owners]
-        normal[normal >= 1] = np.inf
-        best = np.minimum.reduceat(normal, starts)
-        hit = np.isfinite(normal) & (normal == best[segment])
-        hit_segment = segment[hit]
-        first = np.r_[True, hit_segment[1:] != hit_segment[:-1]]
-        win_cells, win_owners = cells[hit][first], owners[hit][first]
-        ratio = target / np.maximum(np.bincount(win_owners, minlength=len(units)) * grid.voxel, grid.voxel)
+        picked = winners(scores, owners, tau, starts, ends)
+        picked = picked[picked >= 0]
+        ratio = target / np.maximum(np.bincount(owners[picked], minlength=len(units)) * grid.voxel, grid.voxel)
         if np.all(np.abs(ratio - 1) < tolerance):
             break
         tau *= np.clip(ratio, *step) ** (1 / 3)
     owner = np.full(np.prod(grid.shape), -1, np.int16)
-    owner[win_cells] = win_owners
+    owner[cells[picked]] = owners[picked]
     return owner.reshape(grid.shape), done
 
 
