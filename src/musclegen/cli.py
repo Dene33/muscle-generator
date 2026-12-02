@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from . import borrow, dataset, m1, m3, metrics, prepare, sources, stroke
+from . import borrow, dataset, m1, m3, m4, metrics, prepare, sources, stroke
 from .gallery import contact_sheet, gallery
 from .readers.opensim import inventory
 
@@ -93,6 +93,16 @@ def cmd_m3(args) -> None:
     log("wrote", out)
 
 
+def cmd_m4(args) -> None:
+    params, changed = load_params("m4", args.set)
+    out = RESULTS / "m4" if not changed else RESULTS / "experiments" / f"m4-{metrics.params_hash(params)}"
+    log = logger()
+    with metrics.measured() as perf:
+        report = m4.run(m4.Params(**params), VOLUMES, LEGS, out, log=log)
+    metrics.record("m4", m4.summary(report), perf, params, changed)
+    log("wrote", out)
+
+
 def cmd_stroke(args) -> None:
     params, changed = load_params("stroke", args.set)
     bodies = [stroke.Body(**b) for b in params["bodies"]]
@@ -155,7 +165,7 @@ def parser() -> argparse.ArgumentParser:
     d = sub.add_parser("data")
     d.add_argument("action", choices=["manifest", "verify", "extract", "inventory"])
     d.set_defaults(run=cmd_data)
-    for name, run in (("build", cmd_build), ("m1", cmd_m1), ("m3", cmd_m3), ("stroke", cmd_stroke)):
+    for name, run in (("build", cmd_build), ("m1", cmd_m1), ("m3", cmd_m3), ("m4", cmd_m4), ("stroke", cmd_stroke)):
         s = sub.add_parser(name)
         s.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
         s.set_defaults(run=run)

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from musclegen import borrow, dataset, m1, m3, stroke
+from musclegen import borrow, dataset, m1, m3, m4, stroke
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA, GOLDEN = ROOT / "data", ROOT / "tests" / "golden"
@@ -111,3 +111,13 @@ def test_m3_borrows_within_apes_and_does_not_depend_on_workers():
     gibbon = reports[0]["choices"]["gibbon"]["hidden"]
     assert gibbon["bend"]["donor"] in {"siamang", "macaque"} and gibbon["vote"]["donor"] == "2 primates"
     assert m3.summary({**reports[0], "pairs": reports[0]["pairs"]})["targets"] == 1
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not (DATA / "volumes" / "human" / "index.json").exists(), reason="needs the prepared volumes")
+def test_m4_grows_human_shapes_without_overlap(tmp_path):
+    params = m4.Params(cases=["human:centre"], voxels_per_leg=120, snap_samples=20000)
+    summary = m4.summary(m4.run(params, DATA / "volumes", DATA / "legs", tmp_path, log=lambda *a: None))["human_centre"]
+    assert summary["muscles"] == 41 and summary["overlap_pairs"] == 0
+    assert summary["dice_median"] > 0.5
+    assert (tmp_path / "human_centre.glb").stat().st_size > 0 and (tmp_path / "human_centre_slices.png").exists()

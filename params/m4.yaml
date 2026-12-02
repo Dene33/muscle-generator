@@ -1,0 +1,18 @@
+cases: ["human:centre", "rat:centre", "human:model"]
+belly_span: full
+profile_floor: 0.6
+model: human
+model_samples: 3000
+voxels_per_leg: 250
+contact_voxels: 1.5
+slices: 8
+snap_samples: 60000
+grid_pad_radii: 4
+route_margin_voxels: 1.5
+route_iterations: 80
+candidate_reach: 3.5
+neighbours: 8
+growth_rounds: 800
+growth_tolerance: 0.02
+mesh_sigma: 0.8
+mesh_level: 0.55

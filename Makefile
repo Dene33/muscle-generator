@@ -5,6 +5,7 @@ CORE := $(SRC)/xmltools.py $(SRC)/meshio.py $(SRC)/geometry.py $(SRC)/sides.py $
 DATASET := $(CORE) $(SRC)/names.py $(SRC)/sources.py $(SRC)/dataset.py $(SRC)/gallery.py $(wildcard $(SRC)/readers/*.py)
 M1 := $(CORE) $(SRC)/transfer.py $(SRC)/volume.py $(SRC)/meshing.py $(SRC)/sculpt.py $(SRC)/m1.py $(wildcard $(SRC)/export/*.py)
 M3 := $(CORE) $(SRC)/sources.py $(SRC)/transfer.py $(SRC)/borrow.py $(SRC)/m3.py
+M4 := $(CORE) $(SRC)/transfer.py $(SRC)/borrow.py $(SRC)/volume.py $(SRC)/meshing.py $(SRC)/sculpt.py $(SRC)/shapes.py $(SRC)/m4.py $(wildcard $(SRC)/export/*.py)
 
 MANIFEST := data/raw.manifest.json
 EXTRACTED := data/extracted/.done
@@ -12,16 +13,18 @@ VOLUMES := data/volumes/.done
 LEGS := data/legs/index.json
 M1_OUT := results/m1/report.json
 M3_OUT := results/m3/report.json
+M4_OUT := results/m4/report.json
 STROKE := results/stroke.json
 RENDER := results/m1/gibbon_lines_sheet.png
 
-.PHONY: all legs volumes m1 m3 stroke render verify test test-slow lint
+.PHONY: all legs volumes m1 m3 m4 stroke render verify test test-slow lint
 
-all: legs volumes m1 m3 stroke
+all: legs volumes m1 m3 m4 stroke
 legs: $(LEGS)
 volumes: $(VOLUMES)
 m1: $(M1_OUT)
 m3: $(M3_OUT)
+m4: $(M4_OUT)
 stroke: $(STROKE)
 render: $(RENDER)
 
@@ -45,6 +48,9 @@ $(M1_OUT): $(LEGS) params/m1.yaml $(M1)
 
 $(M3_OUT): $(LEGS) params/m3.yaml $(M3)
 	$(CLI) m3
+
+$(M4_OUT): $(LEGS) $(VOLUMES) params/m4.yaml $(M4)
+	$(CLI) m4
 
 $(STROKE): $(MANIFEST) params/stroke.yaml $(SRC)/stroke.py $(SRC)/geometry.py
 	$(CLI) stroke
