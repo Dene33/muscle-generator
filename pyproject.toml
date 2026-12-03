@@ -1,6 +1,11 @@
 [project]
 name = "musclegen"
 version = "0.1.0"
+description = "Grow overlap-free muscles, as lines and closed volumes, on any leg skeleton"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Dene33" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy>=2.2",
