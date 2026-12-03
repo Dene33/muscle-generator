@@ -42,3 +42,14 @@ def test_contact_sheet_places_views_side_by_side(tmp_path):
         Image.new("RGB", (4, 3), colour).save(paths[-1])
     sheet = Image.open(contact_sheet(paths, tmp_path / "sheet.png"))
     assert sheet.size == (8, 3) and sheet.getpixel((5, 1)) == (0, 0, 255)
+
+
+def test_blender_comes_from_the_environment_or_path(monkeypatch):
+    monkeypatch.setenv("BLENDER", "/opt/blender/blender")
+    assert cli.blender_path() == "/opt/blender/blender"
+    monkeypatch.delenv("BLENDER")
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
+    assert cli.blender_path() == "/usr/bin/blender"
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit, match="Blender not found"):
+        cli.blender_path()

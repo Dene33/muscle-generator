@@ -1,5 +1,7 @@
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -17,7 +19,6 @@ RAW, EXTRACTED, LEGS, VOLUMES = DATA / "raw", DATA / "extracted", DATA / "legs",
 MANIFEST = DATA / "raw.manifest.json"
 PARAMS = ROOT / "params"
 RESULTS = ROOT / "results"
-BLENDER = Path.home() / ".local" / "bin" / "blender"
 LUCY_FBX = (
     EXTRACTED
     / "australopithecus/rsos230356_si_003/S13_ModellingScene/Data/Data/MuscleReconstruction_AlternativeFileFormat.fbx"
@@ -112,10 +113,17 @@ def cmd_stroke(args) -> None:
     metrics.record("stroke", stroke.summary(result), perf, params, changed)
 
 
+def blender_path() -> str:
+    found = os.environ.get("BLENDER") or shutil.which("blender")
+    if not found:
+        raise SystemExit("Blender not found: put it on PATH or set BLENDER")
+    return found
+
+
 def blender(script: str, *args: Path) -> None:
     subprocess.run(
         [
-            str(BLENDER),
+            blender_path(),
             "-b",
             "--factory-startup",
             "-P",
