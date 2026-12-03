@@ -81,7 +81,8 @@ def test_stroke_matches_golden():
         params["seed"],
         params["samples"],
     )
-    assert json.loads(json.dumps(result)) == golden("stroke.json")
+    canonical = json.dumps(json.loads(json.dumps(result)), sort_keys=True).encode()
+    assert hashlib.sha256(canonical).hexdigest() == golden("stroke.sha256.json")["stroke.json"]
 
 
 @pytest.mark.integration
