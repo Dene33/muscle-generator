@@ -73,6 +73,14 @@ def test_growth_shares_no_voxel_and_meets_targets():
     assert volume.boxes(owner, 3)[2] is None
 
 
+def test_main_piece_must_share_faces():
+    owner = np.full((6, 6, 6), -1, np.int16)
+    owner[0:2, 0:2, 0:2] = 0
+    owner[2:4, 2:4, 0:2] = 0
+    volume.keep_main_piece(owner, 0, np.array([[3, 3, 0]]), volume.boxes(owner, 1)[0])
+    assert (owner == 0).sum() == 8 and owner[3, 3, 0] == 0 and owner[0, 0, 0] == -1
+
+
 def test_meshing_overlap_and_depth():
     grid = volume.Grid(np.zeros(3), 0.01, np.array([30, 30, 30]))
     idx = np.indices(grid.shape).transpose(1, 2, 3, 0) * grid.h

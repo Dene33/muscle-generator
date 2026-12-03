@@ -158,7 +158,7 @@ def keep_main_piece(owner: np.ndarray, unit: int, seeds: np.ndarray, box: tuple[
         return
     view = owner[box]
     mask = view == unit
-    labels, count = ndimage.label(mask, structure=np.ones((3, 3, 3)))
+    labels, count = ndimage.label(mask)
     if count <= 1:
         return
     lo = np.array([s.start for s in box])
