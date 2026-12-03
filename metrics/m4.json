@@ -1,28 +1,28 @@
 {
  "human_centre": {
   "dice_above_half": 0.902439,
-  "dice_median": 0.643906,
-  "dice_min": 0.351351,
+  "dice_median": 0.647034,
+  "dice_min": 0.109091,
   "dice_p10": 0.503942,
   "growth_rounds": 37,
   "muscles": 41,
   "overlap_cm3": 0.0,
   "overlap_pairs": 0,
   "real_self_overlap": 0.0162079,
-  "union_dice": 0.754755,
+  "union_dice": 0.754299,
   "voxel_mm": 3.46121
  },
  "human_model": {
   "dice_above_half": 0.0967742,
-  "dice_median": 0.278024,
+  "dice_median": 0.278308,
   "dice_min": 0.0,
-  "dice_p10": 0.0210715,
+  "dice_p10": 0.0150538,
   "growth_rounds": 800,
   "muscles": 31,
   "overlap_cm3": 1.05263e-06,
   "overlap_pairs": 1,
   "real_self_overlap": 0.0160409,
-  "union_dice": 0.578373,
+  "union_dice": 0.577761,
   "voxel_mm": 3.46121
  },
  "rat_centre": {
@@ -35,7 +35,7 @@
   "overlap_cm3": 0.0,
   "overlap_pairs": 0,
   "real_self_overlap": 0.0785303,
-  "union_dice": 0.650435,
+  "union_dice": 0.650377,
   "voxel_mm": 0.251439
  }
 }
