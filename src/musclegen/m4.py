@@ -33,6 +33,7 @@ class Params:
     route_iterations: int = 80
     candidate_reach: float = 3.5
     attach_reach_voxels: float = 4
+    attach_shell_voxels: float = 2
     neighbours: int = 8
     growth_rounds: int = 800
     growth_tolerance: float = 0.02

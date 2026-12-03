@@ -12,6 +12,7 @@ route_margin_voxels: 1.5
 route_iterations: 80
 candidate_reach: 3.5
 attach_reach_voxels: 4
+attach_shell_voxels: 2
 neighbours: 8
 growth_rounds: 800
 growth_tolerance: 0.02

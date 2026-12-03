@@ -178,6 +178,41 @@ def core(
     return cells[~blocked[tuple(cells.T)]], snaps
 
 
+def footprints(
+    ends: list[list[tuple[np.ndarray | None, float]]],
+    blocked: np.ndarray,
+    labels: np.ndarray,
+    free: np.ndarray,
+    grid: Grid,
+    shell: float,
+) -> list[np.ndarray]:
+    found = []
+    for i, unit_ends in enumerate(ends):
+        for cell, width in unit_ends:
+            if cell is None:
+                continue
+            x = grid.lo + cell * grid.h
+            reach = max(width, 1.5 * grid.h)
+            cells = box_cells(x - reach - shell * grid.h, x + reach + shell * grid.h, grid)
+            bone = cells[labels[tuple(cells.T)] >= 0]
+            tree = cKDTree(bone)
+            own = labels[tuple(bone[tree.query(cell)[1]])]
+            d = np.linalg.norm(grid.lo + cells * grid.h - x, axis=1)
+            keep = (d <= reach) & ~blocked[tuple(cells.T)] & (free[tuple(cells.T)] <= shell * grid.h * (1 + 1e-6))
+            cells, d = cells[keep], d[keep]
+            same = labels[tuple(bone[tree.query(cells)[1]].T)] == own if len(cells) else np.zeros(0, bool)
+            flat = np.ravel_multi_index(cells[same].T, grid.shape).astype(np.int64)
+            found.append((flat, np.full(len(flat), i), d[same]))
+    if not found:
+        return [np.empty(0, np.int64) for _ in ends]
+    flat, unit, d = (np.concatenate(c) for c in zip(*found, strict=True))
+    order = np.lexsort((unit, d, flat))
+    flat, unit = flat[order], unit[order]
+    first = np.r_[True, flat[1:] != flat[:-1]]
+    flat, unit = flat[first], unit[first]
+    return [np.sort(flat[unit == i]) for i in range(len(ends))]
+
+
 def candidates(
     spine: np.ndarray, widths: np.ndarray, pad: float, bone: np.ndarray, grid: Grid, neighbours: int = 8
 ) -> tuple[np.ndarray, np.ndarray]:

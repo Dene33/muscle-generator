@@ -106,6 +106,24 @@ def test_core_is_face_connected_reaches_bone_and_goes_around_it():
     assert beside_snaps[0] is not None and not (beside_snaps[0] == snaps[0]).all()
 
 
+def test_footprints_lie_on_their_own_bone_and_go_to_the_nearest_end():
+    grid = volume.Grid(np.zeros(3), 0.01, np.array([30, 30, 30]))
+    labels = np.full(grid.shape, -1, np.int8)
+    labels[:15, :, :5] = 0
+    labels[15:, :, :5] = 1
+    bone = labels >= 0
+    free = ndimage.distance_transform_edt(~bone, sampling=grid.h)
+    blocked = bone.copy()
+    blocked[10, 10, 5] = True
+    ends = [[(np.array([10, 10, 5]), 0.04)], [(np.array([13, 10, 5]), 0.04), (None, 0.04)]]
+    a, b = volume.footprints(ends, blocked, labels, free, grid, 2)
+    cells = np.array(np.unravel_index(np.r_[a, b], grid.shape)).T
+    assert len(np.intersect1d(a, b)) == 0 and len(a) and len(b)
+    assert not blocked[tuple(cells.T)].any() and (cells[:, 2] <= 6).all() and (cells[:, 0] < 15).all()
+    near_a = np.array(np.unravel_index(a, grid.shape)).T
+    assert (np.abs(near_a[:, 0] - 10) <= np.abs(near_a[:, 0] - 13)).all()
+
+
 def test_main_piece_must_share_faces():
     owner = np.full((6, 6, 6), -1, np.int16)
     owner[0:2, 0:2, 0:2] = 0

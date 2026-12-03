@@ -97,21 +97,27 @@ def sculpt(
     near_bone = ndimage.binary_dilation(bone) & ~bone
     blocked = bone.copy()
     cores, snaps = [], []
-    for i, u in enumerate(units):
+    for u in units:
         found = [
             volume.core(plans[n].origin, plans[n].extra["line"], plans[n].insertion, blocked, near_bone, grid, reach)
             for n in members[u]
         ]
         cells = np.unique(np.vstack([f[0] for f in found]), axis=0)
         blocked[tuple(cells.T)] = True
-        flat = np.ravel_multi_index(cells.T, grid.shape).astype(np.int64)
-        candidate_sets[i] = (
-            np.r_[candidate_sets[i][0], flat],
-            np.r_[candidate_sets[i][1], np.zeros(len(flat), np.float32)],
-        )
-        cores.append(cells)
+        cores.append(np.ravel_multi_index(cells.T, grid.shape).astype(np.int64))
         snaps.append([end for f in found for end in f[1]])
+    widths = [plans[members[u][0]].extra["w"] for u in units]
+    ends = [
+        [(c, widths[i][0] if k % 2 == 0 else widths[i][-1]) for k, c in enumerate(snaps[i])] for i in range(len(units))
+    ]
+    feet = volume.footprints(ends, blocked, bone_label, distance, grid, params.attach_shell_voxels)
     del blocked
+    for i in range(len(units)):
+        fixed = np.r_[cores[i], feet[i]]
+        candidate_sets[i] = (
+            np.r_[candidate_sets[i][0], fixed],
+            np.r_[candidate_sets[i][1], np.zeros(len(fixed), np.float32)],
+        )
     log(
         "4 volume units",
         len(units),
@@ -119,14 +125,16 @@ def sculpt(
         int(np.mean([len(c[0]) for c in candidate_sets]) / 1000),
         "mean",
     )
-    floor = np.array([len(c) for c in cores]) * grid.voxel
+    floor = np.array([len(c) + len(f) for c, f in zip(cores, feet, strict=True)]) * grid.voxel
     owner, rounds = volume.grow(
         candidate_sets, np.maximum(target_m3, floor), grid, params.growth_rounds, params.growth_tolerance
     )
     del candidate_sets
     unit_boxes = volume.boxes(owner, len(units))
     for i, u in enumerate(units):
-        seeds = np.vstack([grid.index(plans[members[u][0]].extra["belly"]), cores[i]])
+        seeds = np.vstack(
+            [grid.index(plans[members[u][0]].extra["belly"]), np.array(np.unravel_index(cores[i], grid.shape)).T]
+        )
         volume.keep_main_piece(owner, i, seeds, unit_boxes[i])
     reached = volume.unit_volumes(owner, len(units), grid.voxel)
     ratio = reached / target_m3
