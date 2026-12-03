@@ -65,7 +65,7 @@ Muscle shapes (volumes): human, 41 muscles and 12 bones (BodyParts3D, CC BY 4.0)
 - The rat volume file names bones only by number. By position: `mesh01` is the pelvis half on the leg's side (`Rat_pelvi1` its mirror copy), `mesh02` the femur, `mesh04` the tibia, `subdivis00/01` the patella and a sesamoid, `Rat_skel*` the foot, `Rat_vert*` the spine. `rectus fem` repeats `M.rectus f` and is left out.
 - The rat's real muscles overlap each other (8% of their voxels lie in two muscles; plantaris is 85% inside the medial gastrocnemius), so grown muscles, which cannot overlap, cannot reach a Dice of 1 there.
 
-**SimTK files:** downloaded by the user on 1 December 2026 (mouse, rat, cat, horse, sheep, guinea fowl, emu) and added to the dataset.
+**SimTK files:** downloaded by hand on 1 December 2026 (SimTK needs a free account) (mouse, rat, cat, horse, sheep, guinea fowl, emu) and added to the dataset.
 
 **Still blocked or missing:** gorilla (Goh) model in the PMC supplement (PMC returned a web page instead of the zip); Nile crocodile (Wiseman) model file not deposited; PeerJ and Deep Blue pages (403). Chimpanzee page on SimTK lists no file. Alligator scans and meshes also on MorphoSource (projects 000769012, 000524252), not opened.
 
@@ -105,7 +105,7 @@ glTF: core format has no joint types or limits; a Khronos physics extension with
 
 | Purpose | Tool | Licence | Check |
 |---|---|---|---|
-| Physics, muscles | MuJoCo; OpenSim core; Newton (local) | OK, Apache 2.0 | [V], Newton [I] |
+| Physics, muscles | MuJoCo; OpenSim core; Newton | OK, Apache 2.0 | [V], Newton [I] |
 | Fast differentiable human muscles | DiffNeuSim | code OK, bodies RES | [V] |
 | Pneumatic muscle robots in MuJoCo | EquiMus | OK, MIT | [V] |
 | Human walking prediction | PredSim | SA, AGPL-3.0, needs MATLAB | [V] |
@@ -114,8 +114,8 @@ glTF: core format has no joint types or limits; a Khronos physics extension with
 | Optimisers | HiGHS; OR-Tools | OK, MIT; Apache | [V] |
 | Muscle shapes in Blender | MyoGenerator | SA, GPL-3.0 | [V] |
 | Muscle models in Blender | MuSkeMo | ? no licence | [V] |
-| Retarget motion to robots | soma-retargeter, SOMA-X (local) | OK, Apache 2.0 | [I] |
-| Mesh self-intersection repair | instant-mesh-intersection-repair (local) | ? no licence file | [I] |
+| Retarget motion to robots | soma-retargeter, SOMA-X | OK, Apache 2.0 | [I] |
+| Mesh self-intersection repair | instant-mesh-intersection-repair | ? no licence file | [I] |
 | Find joints in an unrigged mesh (later) | UniRig code and weights MIT; MagicArticulate code Apache; data Articulation-XL2.0 CC BY 4.0 (source meshes' licences not stated) | OK / ? | [V] |
 | Printable soft muscle from a volume | Yoshimura 2026 method | paper CC BY; data zenodo 18802152 [X, not opened] | [I] PDF |
 
@@ -137,7 +137,7 @@ glTF: core format has no joint types or limits; a Khronos physics extension with
 | Natural muscle | 0.1 to 0.35 MPa, 20 to 40% | own notes |
 | Yoshimura lattice with wire | bowden efficiency 0.738 at 0 degrees, 0.480 at 120 degrees (20 N) | [I] |
 
-**Warning:** my leg prototype failed at 25% stroke and only became solvable at 35% after other changes, so a Festo-like limit may rule out many anatomical layouts.
+**Warning:** an earlier, unpublished leg prototype failed at 25% stroke and only became solvable at 35% after other changes, so a Festo-like limit may rule out many anatomical layouts.
 
 ## Not found or not checked
 

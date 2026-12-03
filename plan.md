@@ -1,12 +1,12 @@
 # Muscle generator: refined plan
 
-Version 2.5, 2 December 2026 (data, first picture, borrowing and shape baselines done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
+Version 2.6, 3 December 2026 (data, first picture, borrowing and shape baselines done; code tested and reproducible). Earlier versions are in git history. How to run: [README.md](README.md). Data and links: [resources.md](resources.md). Gate numbers marked (proposal) are not agreed yet.
 
 ## Goal
 
 Give it a skeleton. It returns muscles as shaped volumes with their attachment areas on the bones: as close to real anatomy as possible, but always buildable (no overlaps, within the actuator limits).
 
-## Decisions (all from the user)
+## Decisions
 
 | Topic | Decision |
 |---|---|
@@ -24,7 +24,7 @@ Give it a skeleton. It returns muscles as shaped volumes with their attachment a
 | Reshaping bones | Amount set by the user |
 | Data | Existing data only; licences kept as labels |
 | Compute | Laptop; rent if needed |
-| Judge | Assistant first, then user |
+| Judge | Metrics and renders first, then the author by eye |
 
 ## Actuator presets
 
@@ -77,7 +77,7 @@ Learning enters only at steps 3 and 4, and only if it beats plain borrowing.
 
 | # | Work | Passes when (proposal) | Stop or change if |
 |---|---|---|---|
-| **1. First picture (done 2 Dec, awaiting your look)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes (124 neighbouring pairs, exact intersection). Both ends on the right bone: 36/36. Attachment error vs the real gibbon: median 4.2% of femur length, worst 11.9%. Volume reached/target: median 0.99, FHL 0.61. Looks like a leg: yes. Looks like anatomy: not yet; bellies are spindles and eggs, sheet muscles (gluteals, adductor magnus) should spread over the bone. Limits: one pose; donors share the gibbon's template; human volume proportions assumed. Numbers: `metrics/m1.json` | |
+| **1. First picture (done 2 Dec)** | Gibbon hidden; muscles borrowed from six apes; volumes grown in one pose; `.glb` written | Zero overlap: yes (124 neighbouring pairs, exact intersection). Both ends on the right bone: 36/36. Attachment error vs the real gibbon: median 4.2% of femur length, worst 11.9%. Volume reached/target: median 0.99, FHL 0.61. Looks like a leg: yes. Looks like anatomy: not yet; bellies are spindles and eggs, sheet muscles (gluteals, adductor magnus) should spread over the bone. Limits: one pose; donors share the gibbon's template; human volume proportions assumed. Numbers: `metrics/m1.json` | |
 | **2. Dataset (done 2 Dec)** | All bodies into `leg.json`; faults listed; muscle names mapped to the 42 groups | Passed: 37 species load; 96% of ends within 5%; 98% of muscles mapped (`metrics/build.json`) | |
 | **3. Borrowing baselines (done 2 Dec, stop rule met)** | Each of 18 living legs gets every other leg as donor (612 pairs). Bones fitted one by one, anchored on the joint centres. A copy: scale and turn the bone of the donor nearest in limb proportions, among the closest relatives left. B bend: the same, plus stretch (affine). Also vote (per muscle group, the donor whose points agree most with the others) and best donor (an upper bound that peeks at the answer) | Reported. Median distance from each real attachment to the borrowed one, % of femur length, own group seen → hidden (vote): apes and monkeys 5 → 14; birds 17 → 25; crocodiles 26 → 34; dog 17, kangaroo rat 21, frog 14 (no other member to hide). All 18, group hidden: copy 21, bend 21, vote 18, best donor 18, a typical donor 31. Both ends on the right bone: 88%. Bending does not beat copying. Same-lab donors are much closer (apes 5; Allen's dinosaurs to his chicken, pheasant, crocodile 10 to 15) than other labs (birds from five labs 17). Numbers: `metrics/m3.json`; picture: `results/m3/donors.png` | Met: across groups the error is about 3 times larger (apes). Borrow from the target's own group; across groups borrowing finds the right bone, not the right spot |
 | **4. Volumes (done 2 Dec, stop rule met with model lines)** | Muscles grown on the BodyParts3D human and the rat skeletons and compared voxel by voxel with the real muscles (Dice). Rule chosen on the human: belly along the whole line, flatter width profile (ends 60% of the middle). Tried and dropped: a limb envelope, a pull towards bone, flattening, resting on bone, moving the line into its grown volume | Given each real muscle's centreline: human median 0.64 (90% of muscles above 0.5), rat 0.59 (91%; the rat was not used to choose the rule). Zero overlap. Given the human model's lines of force instead: 0.28 (10% above 0.5). Grown shapes are tubes along the line; real cross-sections are packed polygons, crescents and sheets (gluteals). Numbers: `metrics/m4.json`; pictures: `results/m4/*_slices.png` and `.glb` (grown and real muscles together) | Met with model lines (0.28, below 0.3). The growth rule is not the problem: model lines run 1.5 to 3.5 cm beside the real bellies and do not mark where the belly ends and the tendon starts |
@@ -98,7 +98,7 @@ Hardest step: 5. No tool found so far keeps thick muscles overlap-free through t
 - Share with both ends on the correct bone.
 - Distance from the real attachment, divided by bone size (the data itself is about 0.5% off the bone, so differences under 1% mean nothing).
 - Shape overlap with real volumes (human, rat).
-- My judgement on rendered pictures, then yours.
+- Judgement on rendered pictures.
 
 ## Risks
 
@@ -106,9 +106,8 @@ Hardest step: 5. No tool found so far keeps thick muscles overlap-free through t
 2. **Same-lab data:** scores may look good because the sources share a template.
 3. **Few non-primate mammals.**
 4. **Anatomy versus stroke:** at 40% some real muscles still do not fit; they must be rerouted or dropped.
-5. **Licences:** CC BY, CC0, MIT and Apache sources cover most of this; frog, homology table and cat-balance show no licence, so a released model should leave them out or ask.
+5. **Licences:** CC BY, CC0, MIT and Apache sources cover most of this; frog, homology table and cat-balance show no licence, and sheep and emu are non-commercial, so a released model should leave them out or ask. The repository therefore holds code and aggregate metrics only: no source data, meshes, pictures or per-muscle results.
 
-## Needed from the user
+## Open question
 
-1. Your look at `results/m1/gibbon.glb`, `results/m3/donors.png` and `results/m4/human_centre.glb`.
-2. Which next: learn where bellies sit from the real human and rat shapes (human to learn, rat to test); or accept tubes along the lines and go on to motion (milestone 5), since buildable wins.
+Which next: learn where bellies sit from the real human and rat shapes (human to learn, rat to test); or accept tubes along the lines and go on to motion (milestone 5), since buildable wins.
