@@ -1,20 +1,45 @@
 # Muscle generator
 
-Give it a skeleton; it returns muscles as shaped volumes and lines with thickness, attached to the bones. The goals, decisions and milestones are in [plan.md](plan.md), and the data sources and known data faults are in [resources.md](resources.md).
+Give it a leg skeleton; it returns muscles as lines with thickness and as closed volumes, attached to the bones and overlap-free by construction. The aim is a robot leg in which artificial muscles replace motors, so a layout must be buildable first and anatomical second.
+
+This is early research code. Milestones 1 to 4 of 10 are done:
+
+1. A first grown leg: a gibbon given muscles borrowed from six other apes, with zero overlap and both ends of every muscle on the right bones.
+2. A dataset of 37 hind legs from published musculoskeletal models, in one format.
+3. Borrowing baselines, scored with whole groups of species hidden.
+4. Grown shapes compared voxel by voxel with real human and rat muscles.
+
+Goals, decisions, results and the next steps are in [plan.md](plan.md); sources and known data faults in [resources.md](resources.md); the current numbers in [metrics/](metrics).
+
+## What is in this repository
+
+The code, parameters, tests and aggregate metrics. The source models and meshes, per-muscle results and pictures are not: the sources' licences vary (some are non-commercial, some state none), so the data is downloaded separately and everything derived from it stays on your machine (`data/` and `results/` are gitignored).
+
+## Setup
+
+Tested on Linux. Needs [uv](https://docs.astral.sh/uv/), the system libarchive, and Blender 4.x for the volumes stage and pictures (on `PATH`, or set `BLENDER`). Runs on the CPU; the largest stage peaks at about 3 GB of memory.
+
+```
+uv sync                      # one locked environment (Python 3.12)
+make test                    # unit tests; tests that need the data skip themselves
+```
+
+## Data
+
+- Each source's link and licence label are in [src/musclegen/sources.py](src/musclegen/sources.py) (one record per species) and [resources.md](resources.md). Some SimTK projects need a free account.
+- [data/raw.manifest.json](data/raw.manifest.json) pins the exact inputs: every downloaded file by size and SHA-256 under `data/raw/<folder>/`, and every cloned repository by commit under `data/raw/git/<name>/`. `make verify` lists what is missing or different.
+- Downloaded files are untrusted. The pipeline runs Python with `-I`, parses XML with `defusedxml`, and extracts archives with path, link and size checks.
 
 ## Run
 
 ```
-uv sync                      # one locked environment (Python 3.12)
 make all                     # data → legs → volumes → m1 → m3 → m4 → stroke; only stale stages rerun
 make render                  # Blender (Cycles, CPU) pictures of results/m1
-make test                    # unit + integration tests
-make test-slow               # golden outputs, determinism, M1 gates (minutes)
+make test-slow               # golden output hashes, determinism, M1 gates; needs the data (minutes)
+make lint
 ```
 
-Stages and outputs:
-
-| Stage | Command | Output | Metrics |
+| Stage | Command | Output (local) | Metrics (committed) |
 |---|---|---|---|
 | verify, extract | `musclegen data verify`, `data extract` | `data/extracted/` | the inputs are checked against `data/raw.manifest.json` |
 | volumes | `musclegen volumes` | `data/volumes/` | |
@@ -24,7 +49,7 @@ Stages and outputs:
 | m4 | `musclegen m4` | `results/m4/` (`report.json`, slices, `.glb` per case) | `metrics/m4.json` |
 | stroke | `musclegen stroke` | `results/stroke.json` | `metrics/stroke.json` |
 
-Parameters live in `params/<stage>.yaml`.
+Parameters live in `params/<stage>.yaml`. The same inputs give byte-identical outputs, whatever the worker count or hash seed.
 
 ## Experiments and progress
 
@@ -50,11 +75,9 @@ src/musclegen/
   shapes                              milestone 4: real muscle shapes, their lines, Dice
   m1, m3, m4, stroke, metrics, cli    stages and tracking
 scripts/blender/                      run inside Blender
-tests/                                unit, integration, slow (golden + determinism)
+tests/                                unit, integration, slow (golden hashes + determinism)
 ```
 
-## Data rules
+## Licence
 
-- Everything under `data/raw` and `data/extracted` was downloaded, so treat it as untrusted.
-- Run Python with `-I`, as the Makefile does. XML is parsed with `defusedxml`, and archives are extracted with path, link and size checks.
-- `data/` is not in git; `data/raw.manifest.json` records every input by hash.
+The code is under the [Apache License 2.0](LICENSE). No source data is included; each source keeps its own licence, listed in `sources.py`. Human muscle shapes come from BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International; milestone 1 uses one value taken from it, the pectineus volume.
