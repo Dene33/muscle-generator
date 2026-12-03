@@ -13,7 +13,7 @@ Collected 30 Nov to 1 Dec 2026. The pipeline in `plan.md` uses what is marked as
 | Ostrich, legs and neck | 68 leg + 52 neck tendons; 44 bone meshes | yes | MuJoCo | OK, MIT | [I] | https://github.com/vittorione94/ostrichrl |
 | Human MyoSim: legs 80, full body 416 | leg paths 2 to 8 points, with wraps | yes | MuJoCo | ? Apache 2.0; two papers say the MoBL-ARMS arm part is non-commercial | [I] | https://github.com/MyoHub/myo_sim |
 | Human MS-Human-700 | 700 (50 per leg) | yes | MuJoCo | OK, Apache 2.0 | [I] | https://github.com/LNSGroup/MS-Human-700 |
-| Human Rajagopal full body | 80 lower limb | yes | OpenSim | OK, "MIT Use Agreement" | [V] | https://simtk.org/projects/full_body |
+| Human Rajagopal full body | 80 lower limb; the same leg as MS-Human-700's (39 shared muscles, same bones and points, five knee muscles up to 11 mm apart) | yes | OpenSim | OK, "MIT Use Agreement" | [I] | https://simtk.org/projects/full_body |
 | Human gait2392 and other OpenSim core models | 92 and fewer | yes | OpenSim | OK, CC BY 3.0 label | [V] | https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53090607/Musculoskeletal+Models |
 | Horse, gait simulation | count not stated | yes | OpenSim, Hyfydy, CSV | OK, "MIT Use Agreement" | [V] | https://simtk.org/frs/?group_id=2821 |
 | Mouse hind limb | 39 or 44 (page gives both) | yes | OpenSim | OK, "MIT Use Agreement" | [V] | https://simtk.org/projects/mousehindlimb |
@@ -64,6 +64,7 @@ Muscle shapes (volumes): human, 41 muscles and 12 bones (BodyParts3D, CC BY 4.0)
 - BodyParts3D meshes are open and in many pieces; a generalised winding number (libigl) fills them. Its right leg has no lumbar spine, sacrum or toe bones, so psoas has no bone at its upper end.
 - The rat volume file names bones only by number. By position: `mesh01` is the pelvis half on the leg's side (`Rat_pelvi1` its mirror copy), `mesh02` the femur, `mesh04` the tibia, `subdivis00/01` the patella and a sesamoid, `Rat_skel*` the foot, `Rat_vert*` the spine. `rectus fem` repeats `M.rectus f` and is left out.
 - The rat's real muscles overlap each other (8% of their voxels lie in two muscles; plantaris is 85% inside the medial gastrocnemius), so grown muscles, which cannot overlap, cannot reach a Dice of 1 there.
+- BodyParts3D muscles are bellies with partial tendons: gastrocnemius and soleus stop before the Achilles tendon (their ends lie on the tibia), the quadriceps are in pieces even on a 1 mm grid, TFL ends on the iliotibial band, and the sartorius, extensor digitorum longus and lateral gastrocnemius meshes touch no bone at one end. Tendons a few millimetres thick break apart on coarse grids; the fibre stage gives each real muscle its own grid down to 0.43 mm.
 
 **SimTK files:** downloaded by hand on 1 December 2026 (SimTK needs a free account) (mouse, rat, cat, horse, sheep, guinea fowl, emu) and added to the dataset.
 
@@ -128,6 +129,8 @@ glTF: core format has no joint types or limits; a Khronos physics extension with
 - Constraints: diffusion often breaks non-overlap rules; the authors prefer building step by step: https://arxiv.org/abs/2512.01242 [V]
 - Bone shape matching (functional maps) for landmark transfer: https://www.biorxiv.org/content/10.1101/2024.05.22.595350v2.full [S]
 - Muscle path calibration with gradients; geodesic wrapping (DGEL, open source): https://link.springer.com/article/10.1007/s11044-025-10055-3 [S]
+- Fibres as streamlines of a Laplace field inside the muscle, uniform inflow over the origin attachment and outflow over the insertion, no flow elsewhere (used in milestone 4b; method only): Choi & Blemker 2013, PLoS ONE 8:e77576, https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0077576 [V]
+- Fibre points following two bones with a weight that changes along the fibre, f(t) = a t² + b t + c (used in milestone 4b; the paper prints b = −a + 1, but f(1) = 0 needs b = −a − 1): Modenese & Kohout 2020, Ann Biomed Eng 48:1793, CC BY 4.0, https://pmc.ncbi.nlm.nih.gov/articles/PMC7280327 [V]. Their repository (ComputationalBiomechanics/3d-muscles) was checked on 3 December 2026 and not used: MATLAB and OpenSim 3.3 analysis only, the fibre generator not released, per-motion tables for four hip muscles, LHDL data under CC BY-NC-SA 2.0.
 
 ## 7. Actuator numbers for the "generic" settings
 

@@ -2,12 +2,13 @@
 
 Give it a leg skeleton; it returns muscles as lines with thickness and as closed volumes, attached to the bones and overlap-free by construction. The aim is a robot leg in which artificial muscles replace motors, so a layout must be buildable first and anatomical second.
 
-This is early research code. Milestones 1 to 4 of 10 are done:
+This is early research code. Milestones 1 to 4b of 10 are done:
 
-1. A first grown leg: a gibbon given muscles borrowed from six other apes, with zero overlap and both ends of every muscle on the right bones.
-2. A dataset of 37 hind legs from published musculoskeletal models, in one format.
-3. Borrowing baselines, scored with whole groups of species hidden.
-4. Grown shapes compared voxel by voxel with real human and rat muscles.
+- **1.** A first grown leg: a gibbon given muscles borrowed from six other apes, with zero overlap and both ends of every muscle on the right bones.
+- **2.** A dataset of 37 hind legs from published musculoskeletal models, in one format.
+- **3.** Borrowing baselines, scored with whole groups of species hidden.
+- **4.** Grown shapes compared voxel by voxel with real human and rat muscles.
+- **4b.** Each muscle as a bundle of fibres through its volume, with moment arms compared with a human model and a first check of the fibres following the joints.
 
 Goals, decisions, results and the next steps are in [plan.md](plan.md); sources and known data faults in [resources.md](resources.md); the current numbers in [metrics/](metrics).
 
@@ -33,7 +34,7 @@ make test                    # unit tests; tests that need the data skip themsel
 ## Run
 
 ```
-make all                     # data → legs → volumes → m1 → m3 → m4 → stroke; only stale stages rerun
+make all                     # data → legs → volumes → m1 → m3 → m4 → m4b → stroke; only stale stages rerun
 make render                  # Blender (Cycles, CPU) pictures of results/m1
 make test-slow               # golden output hashes, determinism, M1 gates; needs the data (minutes)
 make lint
@@ -46,7 +47,8 @@ make lint
 | build | `musclegen build` | `data/legs/` (one `leg.json` per species) | `metrics/build.json` |
 | m1 | `musclegen m1` | `results/m1/` (`.glb`, `report.json`) | `metrics/m1.json` |
 | m3 | `musclegen m3` | `results/m3/` (`report.json`, `donors.png`) | `metrics/m3.json` |
-| m4 | `musclegen m4` | `results/m4/` (`report.json`, slices, `.glb` per case) | `metrics/m4.json` |
+| m4 | `musclegen m4` | `results/m4/` (`report.json`, slices, `.glb` and grids per case) | `metrics/m4.json` |
+| m4b | `musclegen m4b` | `results/m4b/` (`report.json`, `.glb` with fibres per case) | `metrics/m4b.json` |
 | stroke | `musclegen stroke` | `results/stroke.json` | `metrics/stroke.json` |
 
 Parameters live in `params/<stage>.yaml`. The same inputs give byte-identical outputs, whatever the worker count or hash seed.
@@ -73,7 +75,9 @@ src/musclegen/
   sculpt                              route, grow and mesh muscles on any skeleton
   borrow                              milestone 3: fit bones region by region, carry, score
   shapes                              milestone 4: real muscle shapes, their lines, Dice
-  m1, m3, m4, stroke, metrics, cli    stages and tracking
+  fibres, kernels                     milestone 4b: Laplace field and fibre streamlines inside a muscle
+  moments                             fibres bound to bones, moment arms, the MuJoCo reference
+  m1, m3, m4, m4b, stroke, metrics, cli    stages and tracking
 scripts/blender/                      run inside Blender
 tests/                                unit, integration, slow (golden hashes + determinism)
 ```
