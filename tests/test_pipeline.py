@@ -9,11 +9,14 @@ import numpy as np
 import pytest
 import yaml
 
-from musclegen import borrow, dataset, m1, m3, m4, stroke
+from musclegen import borrow, dataset, m1, m3, m4, m4b, stroke
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA, GOLDEN = ROOT / "data", ROOT / "tests" / "golden"
 RAJAGOPAL = DATA / "raw" / "rajagopal" / "Rajagopal2016.osim"
+needs_volumes = pytest.mark.skipif(
+    not (DATA / "volumes" / "human" / "index.json").exists(), reason="needs the prepared volumes"
+)
 needs_data = pytest.mark.skipif(
     not (DATA / "legs" / "index.json").exists(), reason="needs the downloaded data and a built dataset"
 )
@@ -126,3 +129,62 @@ def test_m4_grows_human_shapes_without_overlap(tmp_path):
     with np.load(tmp_path / "human_centre.npz") as case:
         assert len(case["units"]) == 41 and case["owner"].shape == tuple(case["bone_label"].shape)
         assert set(np.unique(case["owner"])) == set(range(-1, 41))
+
+
+def run_m4b(m4_out: Path, out: Path, **changes) -> dict:
+    params = m4b.Params(**changes)
+    report = m4b.run(
+        params, m4.Params(), DATA / "volumes", DATA / "legs", DATA / "raw", m4_out, out, log=lambda *a: None
+    )
+    return m4b.summary(dict(cases=report), params)
+
+
+@pytest.mark.integration
+@needs_volumes
+def test_m4b_fibres_stay_in_their_muscles_and_turn_the_right_way(tmp_path):
+    coarse = m4.Params(cases=["human:centre", "human:model"], voxels_per_leg=120, snap_samples=20000)
+    m4.run(coarse, DATA / "volumes", DATA / "legs", tmp_path / "m4", log=lambda *a: None)
+    summary = run_m4b(
+        tmp_path / "m4", tmp_path / "m4b", cases=["human:centre", "human:model"], fibres=16, points=12, min_fibres=8
+    )
+    for case in ("human_centre", "human_model"):
+        s = summary[case]
+        assert s["inside_own_min"] == 1.0 and s["inside_other_max"] == 0.0
+        assert s["completion"] >= 0.95 and s["right_bones"] == 1.0
+        assert s["arms.sign_agreement"] >= 0.85
+    assert (tmp_path / "m4b" / "human_model.glb").stat().st_size > 0
+
+
+@pytest.mark.slow
+@needs_volumes
+def test_m4b_reproduces_golden_report_and_passes_gates(tmp_path):
+    m4.run(m4.Params(), DATA / "volumes", DATA / "legs", tmp_path / "m4", log=lambda *a: None)
+    summary = run_m4b(tmp_path / "m4", tmp_path / "m4b")
+    digest = hashlib.sha256((tmp_path / "m4b" / "report.json").read_bytes()).hexdigest()
+    assert digest == golden("m4b.sha256.json")["report.json"]
+    for case in ("human_centre", "human_model", "rat_centre"):
+        assert summary[case]["inside_own_min"] == 1.0 and summary[case]["inside_other_max"] == 0.0
+        assert summary[case]["completion"] >= 0.95 and summary[case]["right_bones"] == 1.0
+    for case in ("human_real", "human_centre", "human_model"):
+        assert summary[case]["arms.sign_agreement"] >= 0.9
+
+
+@pytest.mark.slow
+@needs_volumes
+def test_m4b_does_not_depend_on_workers_or_hash_seed(tmp_path):
+    m4_out = tmp_path / "m4"
+    m4.run(m4.Params(cases=["human:model"]), DATA / "volumes", DATA / "legs", m4_out, log=lambda *a: None)
+    code = (
+        "import sys; from pathlib import Path; from musclegen import m4, m4b; d = Path(sys.argv[1]); "
+        "m4b.run(m4b.Params(cases=['human:model'], workers=int(sys.argv[3])), m4.Params(), d / 'volumes', d / 'legs', "
+        "d / 'raw', Path(sys.argv[2]), Path(sys.argv[4]), log=lambda *a: None)"
+    )
+    for seed, workers in (("1", "1"), ("2", "3")):
+        env = dict(os.environ, PYTHONHASHSEED=seed)
+        subprocess.run(
+            [sys.executable, "-W", "ignore", "-c", code, str(DATA), str(m4_out), workers, str(tmp_path / seed)],
+            env=env,
+            check=True,
+        )
+    for name in ("report.json", "human_model.glb"):
+        assert (tmp_path / "1" / name).read_bytes() == (tmp_path / "2" / name).read_bytes()

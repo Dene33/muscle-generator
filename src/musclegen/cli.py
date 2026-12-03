@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import borrow, dataset, m1, m3, m4, metrics, prepare, sources, stroke
+from . import borrow, dataset, m1, m3, m4, m4b, metrics, prepare, sources, stroke
 from .gallery import contact_sheet, gallery
 from .readers.opensim import inventory
 
@@ -104,6 +104,17 @@ def cmd_m4(args) -> None:
     log("wrote", out)
 
 
+def cmd_m4b(args) -> None:
+    params, changed = load_params("m4b", args.set)
+    out = RESULTS / "m4b" if not changed else RESULTS / "experiments" / f"m4b-{metrics.params_hash(params)}"
+    m4_params = m4.Params(**load_params("m4", [])[0])
+    log = logger()
+    with metrics.measured() as perf:
+        report = m4b.run(m4b.Params(**params), m4_params, VOLUMES, LEGS, RAW, RESULTS / "m4", out, log=log)
+    metrics.record("m4b", m4b.summary(dict(cases=report), m4b.Params(**params)), perf, params, changed)
+    log("wrote", out)
+
+
 def cmd_stroke(args) -> None:
     params, changed = load_params("stroke", args.set)
     bodies = [stroke.Body(**b) for b in params["bodies"]]
@@ -173,7 +184,14 @@ def parser() -> argparse.ArgumentParser:
     d = sub.add_parser("data")
     d.add_argument("action", choices=["manifest", "verify", "extract", "inventory"])
     d.set_defaults(run=cmd_data)
-    for name, run in (("build", cmd_build), ("m1", cmd_m1), ("m3", cmd_m3), ("m4", cmd_m4), ("stroke", cmd_stroke)):
+    for name, run in (
+        ("build", cmd_build),
+        ("m1", cmd_m1),
+        ("m3", cmd_m3),
+        ("m4", cmd_m4),
+        ("m4b", cmd_m4b),
+        ("stroke", cmd_stroke),
+    ):
         s = sub.add_parser(name)
         s.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
         s.set_defaults(run=run)

@@ -285,7 +285,7 @@ def refinement(cells: int, minimum: int, widest: int) -> int:
 
 
 def bundle(
-    domain: Domain, origin: np.ndarray, insertion: np.ndarray, count: int, points: int, seed: int
+    domain: Domain, origin: np.ndarray, insertion: np.ndarray, count: int, points: int, seed: int, **tracing
 ) -> tuple[Bundle | None, dict]:
     ends = domain.voxel(np.array([origin, insertion]))
     labels = nearest_label(domain, ends)
@@ -296,4 +296,4 @@ def bundle(
     info = dict(origin_label=labels[0], insertion_label=labels[1], origin_faces=len(o), insertion_faces=len(i))
     if not len(o) or not len(i):
         return None, info
-    return trace(domain, o, i, count, points, seed), info
+    return trace(domain, o, i, count, points, seed, **tracing), info
