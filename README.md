@@ -80,4 +80,13 @@ tests/                                unit, integration, slow (golden hashes + d
 
 ## Licence
 
-The code is under the [Apache License 2.0](LICENSE). No source data is included; each source keeps its own licence, listed in `sources.py`. Human muscle shapes come from BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International; milestone 1 uses one value taken from it, the pectineus volume.
+The code is under the [Apache License 2.0](LICENSE). No source data is included; each source keeps its own licence, and the label for each is in `sources.py`.
+
+**The full pipeline is for non-commercial use for now.** Most sources are CC BY, CC0, MIT or Apache, but some are not:
+- The sheep and emu models are non-commercial.
+- The cat and frog models, and the homology table that the muscle groups follow, state no licence.
+- The rat, mouse, horse, Australopithecus and Rajagopal models are under custom or unconfirmed terms.
+
+So the leg dataset, results and any model built from the full set may be used for non-commercial purposes only, and each source's own terms apply on top. A mode that uses only permissively licensed sources is planned.
+
+Human muscle shapes come from BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International; milestone 1 uses one value taken from it, the pectineus volume.

@@ -23,6 +23,7 @@ Give it a skeleton. It returns muscles as shaped volumes with their attachment a
 | Muscle count | User's maximum; default like real legs (20 to 50) |
 | Reshaping bones | Amount set by the user |
 | Data | Existing data only; licences kept as labels |
+| Licence | Code Apache-2.0; anything built from the full data is non-commercial for now. Once the pipeline is settled, train the model on permissively licensed data only |
 | Compute | Laptop; rent if needed |
 | Judge | Metrics and renders first, then the author by eye |
 
