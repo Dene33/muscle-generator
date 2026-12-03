@@ -1,3 +1,4 @@
+import itertools
 import math
 from dataclasses import dataclass
 
@@ -5,6 +6,7 @@ import numpy as np
 import trimesh
 from scipy import ndimage
 from scipy.spatial import cKDTree
+from skimage.graph import route_through_array
 
 from .geometry import surface_points
 from .kernels import winners
@@ -107,12 +109,79 @@ def belly_radius(spine: np.ndarray, volume: float, floor: float = 0.35) -> tuple
     return length, radius, shape
 
 
+def box_cells(lo: np.ndarray, hi: np.ndarray, grid: Grid) -> np.ndarray:
+    a = np.maximum(grid.index(lo), 0)
+    b = np.minimum(grid.index(hi) + 1, grid.shape)
+    return np.stack(np.meshgrid(*[np.arange(a[c], b[c]) for c in range(3)], indexing="ij"), -1).reshape(-1, 3)
+
+
+def face_path(points: np.ndarray, grid: Grid) -> np.ndarray:
+    dense = grid.index(resample(points, grid.h / 4, 2))
+    cells = [dense[0]]
+    for target in dense[1:]:
+        while (step := target - cells[-1]).any():
+            axis = int(np.argmax(np.abs(step)))
+            cell = cells[-1].copy()
+            cell[axis] += np.sign(step[axis])
+            cells.append(cell)
+    return np.array(cells)
+
+
+def nearest_cell(
+    x: np.ndarray, mask: np.ndarray, grid: Grid, reach: float, blocked: np.ndarray | None = None
+) -> np.ndarray | None:
+    cells = box_cells(x - reach, x + reach, grid)
+    keep = mask[tuple(cells.T)] if blocked is None else mask[tuple(cells.T)] & ~blocked[tuple(cells.T)]
+    cells = cells[keep]
+    d = np.linalg.norm(grid.lo + cells * grid.h - x, axis=1)
+    return cells[int(np.argmin(d))] if len(d) and d.min() <= reach else None
+
+
+def detour(
+    a: np.ndarray, b: np.ndarray, blocked: np.ndarray, grid: Grid, margin: int, widest: int
+) -> np.ndarray | None:
+    while margin <= widest:
+        lo = np.maximum(np.minimum(a, b) - margin, 0)
+        hi = np.minimum(np.maximum(a, b) + margin + 1, grid.shape)
+        cost = np.where(blocked[lo[0] : hi[0], lo[1] : hi[1], lo[2] : hi[2]], -1.0, 1.0)
+        try:
+            path, _ = route_through_array(cost, tuple(a - lo), tuple(b - lo), fully_connected=False, geometric=True)
+            return np.array(path) + lo
+        except ValueError:
+            margin *= 2
+    return None
+
+
+def core(
+    origin: np.ndarray,
+    line: np.ndarray,
+    insertion: np.ndarray,
+    blocked: np.ndarray,
+    near_bone: np.ndarray,
+    grid: Grid,
+    reach: float,
+    margin: int = 4,
+    widest: int = 32,
+) -> tuple[np.ndarray, list[np.ndarray | None]]:
+    snaps = [nearest_cell(x, near_bone, grid, reach, blocked) for x in (origin, insertion)]
+    inner = grid.index(resample(np.array([origin, *line, insertion]), 2 * grid.h, 2))
+    inner = [c for c in inner if not blocked[tuple(c)]]
+    anchors = [c for c in [snaps[0], *inner, snaps[1]] if c is not None]
+    cells = [anchors[0]]
+    for a, b in itertools.pairwise(anchors):
+        step = face_path(grid.lo + np.array([a, b]) * grid.h, grid)
+        if blocked[tuple(step.T)].any():
+            around = detour(a, b, blocked, grid, margin, widest)
+            step = step[~blocked[tuple(step.T)]] if around is None else around
+        cells.extend(step)
+    cells = np.unique(np.array(cells), axis=0)
+    return cells[~blocked[tuple(cells.T)]], snaps
+
+
 def candidates(
     spine: np.ndarray, widths: np.ndarray, pad: float, bone: np.ndarray, grid: Grid, neighbours: int = 8
 ) -> tuple[np.ndarray, np.ndarray]:
-    a = np.maximum(grid.index(spine.min(0) - pad), 0)
-    b = np.minimum(grid.index(spine.max(0) + pad) + 1, grid.shape)
-    cells = np.stack(np.meshgrid(*[np.arange(a[c], b[c]) for c in range(3)], indexing="ij"), -1).reshape(-1, 3)
+    cells = box_cells(spine.min(0) - pad, spine.max(0) + pad, grid)
     cells = cells[~bone[cells[:, 0], cells[:, 1], cells[:, 2]]]
     k = min(neighbours, len(spine))
     d, j = cKDTree(spine).query(grid.lo + cells * grid.h, k=k, distance_upper_bound=pad, workers=-1)

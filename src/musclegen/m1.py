@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 
 from .export import WRITERS
 from .geometry import surface_points, tube
-from .sculpt import sculpt
+from .sculpt import ends_on_bone, sculpt
 from .sides import base_name
 from .transfer import carry, consensus, load_body
 from .xmltools import parse
@@ -63,6 +63,7 @@ class Params:
     route_margin_voxels: float = 1.5
     route_iterations: int = 80
     candidate_reach: float = 3.5
+    attach_reach_voxels: float = 4
     neighbours: int = 8
     growth_rounds: int = 800
     growth_tolerance: float = 0.02
@@ -132,6 +133,7 @@ def summary(report: dict) -> dict:
         bone_fit_median_mm=float(np.median(fit)),
         bone_fit_max_mm=float(fit.max()),
         voxel_mm=report["voxel_mm"],
+        ends_on_bone=ends_on_bone({u: v["attached"] for u, v in report["volumes"].items()}),
     )
 
 
@@ -261,6 +263,7 @@ def run(params: Params, legs: Path, rajagopal: Path, out: Path, log=print) -> di
                 extras.get(f"muscle_{u}", {}),
                 volume_ratio=float(reached[i] / target_m3[i]),
                 surface_in_bone=in_bone.get(u),
+                attached=shaped.attached[u],
             )
             for i, u in enumerate(units)
         },

@@ -34,6 +34,12 @@ class Sculpture:
     overlapping: list[tuple[str, str, float]]
     overlap_m3: float
     in_bone: dict[str, dict]
+    attached: dict[str, list[bool]]
+
+
+def ends_on_bone(attached: dict[str, list[bool]]) -> float:
+    ends = [e for unit in attached.values() for e in unit]
+    return sum(ends) / len(ends)
 
 
 def sculpt(
@@ -87,6 +93,25 @@ def sculpt(
             plans[n].extra.update(belly=spine, belly_len=length, radius=radius, w=widths, unit=u)
         pad = params.candidate_reach * radius * shape.max() + 2 * h
         candidate_sets.append(volume.candidates(spine, widths, pad, bone, grid, params.neighbours))
+    reach = params.attach_reach_voxels * h
+    near_bone = ndimage.binary_dilation(bone) & ~bone
+    blocked = bone.copy()
+    cores, snaps = [], []
+    for i, u in enumerate(units):
+        found = [
+            volume.core(plans[n].origin, plans[n].extra["line"], plans[n].insertion, blocked, near_bone, grid, reach)
+            for n in members[u]
+        ]
+        cells = np.unique(np.vstack([f[0] for f in found]), axis=0)
+        blocked[tuple(cells.T)] = True
+        flat = np.ravel_multi_index(cells.T, grid.shape).astype(np.int64)
+        candidate_sets[i] = (
+            np.r_[candidate_sets[i][0], flat],
+            np.r_[candidate_sets[i][1], np.zeros(len(flat), np.float32)],
+        )
+        cores.append(cells)
+        snaps.append([end for f in found for end in f[1]])
+    del blocked
     log(
         "4 volume units",
         len(units),
@@ -94,13 +119,25 @@ def sculpt(
         int(np.mean([len(c[0]) for c in candidate_sets]) / 1000),
         "mean",
     )
-    owner, rounds = volume.grow(candidate_sets, target_m3, grid, params.growth_rounds, params.growth_tolerance)
+    floor = np.array([len(c) for c in cores]) * grid.voxel
+    owner, rounds = volume.grow(
+        candidate_sets, np.maximum(target_m3, floor), grid, params.growth_rounds, params.growth_tolerance
+    )
     del candidate_sets
     unit_boxes = volume.boxes(owner, len(units))
     for i, u in enumerate(units):
-        volume.keep_main_piece(owner, i, grid.index(plans[members[u][0]].extra["belly"]), unit_boxes[i])
+        seeds = np.vstack([grid.index(plans[members[u][0]].extra["belly"]), cores[i]])
+        volume.keep_main_piece(owner, i, seeds, unit_boxes[i])
     reached = volume.unit_volumes(owner, len(units), grid.voxel)
     ratio = reached / target_m3
+    attached = {u: [c is not None and bool(owner[tuple(c)] == i) for c in snaps[i]] for i, u in enumerate(units)}
+    log(
+        "5 muscle ends touching bone:",
+        sum(map(sum, attached.values())),
+        "of",
+        sum(map(len, attached.values())),
+        "ends",
+    )
     log(
         f"5 grown after {rounds} rounds; volume reached / target: median {np.median(ratio):.2f}, min {np.min(ratio):.2f} ({units[int(np.argmin(ratio))]}), max {np.max(ratio):.2f} ({units[int(np.argmax(ratio))]})"
     )
@@ -145,4 +182,5 @@ def sculpt(
         overlapping,
         overlap_m3,
         in_bone,
+        attached,
     )

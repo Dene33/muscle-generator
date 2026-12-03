@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 from . import borrow, shapes, volume
 from .export import WRITERS
 from .geometry import surface_points
-from .sculpt import Rule, Sculpture, sculpt
+from .sculpt import Rule, Sculpture, ends_on_bone, sculpt
 from .volume import Grid
 
 
@@ -31,6 +31,7 @@ class Params:
     route_margin_voxels: float = 1.5
     route_iterations: int = 80
     candidate_reach: float = 3.5
+    attach_reach_voxels: float = 4
     neighbours: int = 8
     growth_rounds: int = 800
     growth_tolerance: float = 0.02
@@ -97,6 +98,7 @@ def summary(report: dict) -> dict:
             overlap_cm3=part["overlap"]["volume_cm3"],
             growth_rounds=part["growth_rounds"],
             voxel_mm=part["voxel_mm"],
+            ends_on_bone=ends_on_bone(part["attached"]),
         )
     return out
 
@@ -177,6 +179,7 @@ def evaluate(ref: shapes.Reference, line: str, params: Params, legs: Path, out: 
             volume_cm3=float(shaped.overlap_m3 * 1e6),
         ),
         lines={n: dict(origin=p.origin_bone, insertion=p.insertion_bone) for n, p in plans.items()},
+        attached=shaped.attached,
         **scored,
     )
 

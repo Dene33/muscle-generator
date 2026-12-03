@@ -82,6 +82,30 @@ def test_growth_shares_no_voxel_and_meets_targets():
     assert volume.boxes(owner, 3)[2] is None
 
 
+def test_core_is_face_connected_reaches_bone_and_goes_around_it():
+    grid = volume.Grid(np.zeros(3), 0.01, np.array([30, 30, 30]))
+    bone = np.zeros(grid.shape, bool)
+    bone[:, :, :5] = True
+    bone[10:20, 5:25, 10:20] = True
+    near = ndimage.binary_dilation(bone) & ~bone
+    origin, insertion = np.array([0.15, 0.15, 0.02]), np.array([0.15, 0.15, 0.27])
+    line = np.c_[np.full(5, 0.15), np.full(5, 0.15), np.linspace(0.07, 0.25, 5)]
+    cells, snaps = volume.core(origin, line, insertion, bone, near, grid, 0.05)
+    assert not bone[tuple(cells.T)].any() and cells[:, 2].min() == 5 and cells[:, 2].max() >= 27
+    path = np.zeros(grid.shape, bool)
+    path[tuple(cells.T)] = True
+    assert ndimage.label(path)[1] == 1
+    assert snaps[0] is not None and near[tuple(snaps[0])] and snaps[1] is None
+    assert volume.nearest_cell(np.array([0.15, 0.15, 0.29]), bone, grid, 0.05) is None
+    taken = bone.copy()
+    taken[tuple(cells.T)] = True
+    beside, beside_snaps = volume.core(origin, line, insertion, taken, near, grid, 0.05)
+    assert (
+        len(np.intersect1d(np.ravel_multi_index(beside.T, grid.shape), np.ravel_multi_index(cells.T, grid.shape))) == 0
+    )
+    assert beside_snaps[0] is not None and not (beside_snaps[0] == snaps[0]).all()
+
+
 def test_main_piece_must_share_faces():
     owner = np.full((6, 6, 6), -1, np.int16)
     owner[0:2, 0:2, 0:2] = 0
