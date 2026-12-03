@@ -8,12 +8,15 @@ import zlib
 from dataclasses import dataclass
 
 import numpy as np
+import trimesh
 from scipy import ndimage, sparse
 from scipy.sparse.linalg import cg
 from scipy.spatial import cKDTree
 from threadpoolctl import threadpool_limits
 
+from . import shapes
 from .kernels import streamlines
+from .volume import Grid, label
 
 FACES = tuple((axis, sign) for axis in range(3) for sign in (-1, 1))
 
@@ -254,6 +257,23 @@ def trace(
         int(mask.sum()),
         iterations,
     )
+
+
+def mesh_domain(mesh: trimesh.Trimesh, bones: list[trimesh.Trimesh], h: float, pad: int = 3, shell: int = 4) -> Domain:
+    grid = Grid.around(np.asarray(mesh.vertices), pad * h, h)
+    muscle = shapes.mask(mesh, grid)
+    near = ndimage.binary_dilation(muscle, iterations=shell)
+    labels = np.full(grid.shape, -1, np.int8)
+    for index, bone in enumerate(bones):
+        label(labels, index, shapes.mask(bone, grid, near))
+    return Domain(muscle & (labels < 0), labels, grid.lo, h)
+
+
+def real_voxel(
+    volume_m3: float, box_m3: float, budget: int, box_budget: int, h: float, finest: float, coarsest: float
+) -> float:
+    wanted = max((volume_m3 / budget) ** (1 / 3), (box_m3 / box_budget) ** (1 / 3))
+    return float(np.clip(wanted, h * finest, h * coarsest))
 
 
 def seed_of(name: str, base: int) -> int:

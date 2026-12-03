@@ -146,18 +146,31 @@ def model_plans(
     return plans, groups
 
 
+CHUNK = 1_000_000
+
+
 def inside(mesh: trimesh.Trimesh, points: np.ndarray) -> np.ndarray:
-    w = igl.fast_winding_number(np.asarray(mesh.vertices, float), np.asarray(mesh.faces, np.int64), points)
-    return np.abs(w) > 0.5
+    vertices, faces = np.asarray(mesh.vertices, float), np.asarray(mesh.faces, np.int64)
+    out = np.empty(len(points), bool)
+    for start in range(0, len(points), CHUNK):
+        out[start : start + CHUNK] = (
+            np.abs(igl.fast_winding_number(vertices, faces, points[start : start + CHUNK])) > 0.5
+        )
+    return out
 
 
-def mask(mesh: trimesh.Trimesh, grid: Grid) -> np.ndarray:
+def mask(mesh: trimesh.Trimesh, grid: Grid, within: np.ndarray | None = None) -> np.ndarray:
     a = np.maximum(grid.index(mesh.bounds[0]) - 1, 0)
     b = np.minimum(grid.index(mesh.bounds[1]) + 2, grid.shape)
-    cells = np.stack(np.meshgrid(*[np.arange(a[c], b[c]) for c in range(3)], indexing="ij"), -1).reshape(-1, 3)
     out = np.zeros(grid.shape, bool)
-    hit = cells[inside(mesh, grid.lo + cells * grid.h)]
-    out[tuple(hit.T)] = True
+    rows = max(1, CHUNK // max((b[1] - a[1]) * (b[2] - a[2]), 1))
+    for first in range(a[0], b[0], rows):
+        span = [np.arange(first, min(first + rows, b[0])), np.arange(a[1], b[1]), np.arange(a[2], b[2])]
+        cells = np.stack(np.meshgrid(*span, indexing="ij"), -1).reshape(-1, 3)
+        if within is not None:
+            cells = cells[within[tuple(cells.T)]]
+        hit = cells[inside(mesh, grid.lo + cells * grid.h)]
+        out[tuple(hit.T)] = True
     return out
 
 

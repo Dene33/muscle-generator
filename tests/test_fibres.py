@@ -131,3 +131,18 @@ def test_resample_keeps_ends_and_spaces_points_evenly():
     out = fibres.resample(path, 7)
     np.testing.assert_allclose(out[[0, -1]], path[[0, -1]])
     np.testing.assert_allclose(np.linalg.norm(np.diff(out, axis=0), axis=1), 0.5)
+
+
+def test_mesh_domain_labels_bones_beside_the_muscle_and_fibres_cross_it():
+    import trimesh
+
+    muscle = trimesh.creation.box([0.02, 0.02, 0.1])
+    below = trimesh.creation.box([0.04, 0.04, 0.02]).apply_translation([0, 0, -0.055])
+    above = trimesh.creation.box([0.04, 0.04, 0.02]).apply_translation([0, 0, 0.055])
+    far = trimesh.creation.box([0.01, 0.01, 0.01]).apply_translation([0.3, 0, 0])
+    domain = fibres.mesh_domain(muscle, [below, above, far], 0.002)
+    assert set(np.unique(domain.bone)) == {-1, 0, 1}
+    made, info = fibres.bundle(domain, np.array([0, 0, -0.05]), np.array([0, 0, 0.05]), 12, 10, 4)
+    assert (info["origin_label"], info["insertion_label"]) == (0, 1) and made.complete == 12
+    assert fibres.real_voxel(1e-6, 1e-5, 1000, 10**6, 0.003, 1 / 8, 1) == pytest.approx(0.001)
+    assert fibres.real_voxel(1e-9, 1e-9, 1000, 10**6, 0.003, 1 / 8, 1) == pytest.approx(0.003 / 8)
