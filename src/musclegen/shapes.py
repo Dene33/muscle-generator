@@ -117,13 +117,19 @@ def reference_skeleton(ref: Reference, params: borrow.Params) -> borrow.Skeleton
     return borrow.skeleton(ref.id, meshes, params)
 
 
-def model_plans(
-    ref: Reference, legs: Path, model: str, params: borrow.Params, targets: dict[str, float]
-) -> tuple[dict[str, Plan], dict[str, list[str]]]:
+def model_fits(
+    ref: Reference, legs: Path, model: str, params: borrow.Params
+) -> tuple[borrow.Skeleton, borrow.Skeleton, dict[str, dict[str, tuple]]]:
     target = reference_skeleton(ref, params)
     reach = np.linalg.norm(target.points["pelvis"] - target.marks[borrow.HIP], axis=1).max() / target.femur
     donor = borrow.load_skeleton(legs, model, replace(params, pelvis_crop=float(reach)))
-    fits = borrow.fit_regions(donor, target, params)
+    return donor, target, borrow.fit_regions(donor, target, params)
+
+
+def model_plans(
+    ref: Reference, legs: Path, model: str, params: borrow.Params, targets: dict[str, float], fitted=None
+) -> tuple[dict[str, Plan], dict[str, list[str]]]:
+    donor, _, fits = fitted or model_fits(ref, legs, model, params)
     found: dict[str, list] = {}
     for muscle in donor.leg.muscles:
         real = model_match(muscle.name)
