@@ -38,9 +38,14 @@ class Grid:
         ).T
 
 
+def label(labels: np.ndarray, index: int, occupied: np.ndarray, box: tuple[slice, ...] = ()) -> None:
+    view = labels[box]
+    view[occupied & (view < 0)] = index
+
+
 def bone_occupancy(meshes: list[trimesh.Trimesh], grid: Grid, max_samples: int = 3_000_000) -> np.ndarray:
-    bone = np.zeros(grid.shape, bool)
-    for mesh in meshes:
+    labels = np.full(grid.shape, -1, np.int8)
+    for index, mesh in enumerate(meshes):
         count = int(mesh.area / (grid.h * 0.4) ** 2) + 1000
         q = np.round((surface_points(mesh, min(count, max_samples)) - grid.lo) / grid.h).astype(int)
         q = q[np.all((q >= 0) & (q < grid.shape), 1)]
@@ -51,8 +56,8 @@ def bone_occupancy(meshes: list[trimesh.Trimesh], grid: Grid, max_samples: int =
         local = q - a
         occupied[local[:, 0], local[:, 1], local[:, 2]] = True
         occupied = ndimage.binary_fill_holes(ndimage.binary_closing(occupied, iterations=2))
-        bone[a[0] : b[0], a[1] : b[1], a[2] : b[2]] |= occupied
-    return bone
+        label(labels, index, occupied, tuple(slice(lo, hi) for lo, hi in zip(a, b, strict=True)))
+    return labels
 
 
 def resample(path: np.ndarray, step: float, minimum: int = 8) -> np.ndarray:

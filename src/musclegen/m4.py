@@ -9,7 +9,7 @@ from matplotlib.colors import ListedColormap
 from matplotlib.figure import Figure
 from scipy.spatial import cKDTree
 
-from . import borrow, shapes
+from . import borrow, shapes, volume
 from .export import WRITERS
 from .geometry import surface_points
 from .sculpt import Rule, Sculpture, sculpt
@@ -47,15 +47,15 @@ def key(name: str) -> str:
 
 
 def occupancy(meshes: list, grid: Grid) -> np.ndarray:
-    out = np.zeros(grid.shape, bool)
-    for mesh in meshes:
-        out |= shapes.mask(mesh, grid)
-    return out
+    labels = np.full(grid.shape, -1, np.int8)
+    for index, mesh in enumerate(meshes):
+        volume.label(labels, index, shapes.mask(mesh, grid))
+    return labels
 
 
 def real_volumes(ref: shapes.Reference, h: float) -> dict[str, float]:
     grid = Grid.around(np.vstack([m.vertices for m in ref.muscles.values()]), 2 * h, h)
-    bone = occupancy(list(ref.bones.values()), grid)
+    bone = occupancy(list(ref.bones.values()), grid) >= 0
     return {name: float((shapes.mask(mesh, grid) & ~bone).sum() * grid.voxel) for name, mesh in ref.muscles.items()}
 
 

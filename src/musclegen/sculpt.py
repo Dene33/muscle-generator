@@ -21,6 +21,8 @@ class Rule:
 class Sculpture:
     grid: volume.Grid
     bone: np.ndarray
+    regions: list[str]
+    bone_label: np.ndarray
     units: list[str]
     members: dict[str, list[str]]
     target_m3: np.ndarray
@@ -51,7 +53,8 @@ def sculpt(
     grid = volume.Grid.around(np.vstack([p.path for p in plans.values()]), params.grid_pad_radii * rmax, h)
     log(f"3 voxel {h * 1000:.2f} mm; grid {grid.shape.tolist()} = {np.prod(grid.shape) / 1e6:.1f} M")
     keys = list(bones)
-    bone = occupancy([bones[k] for k in keys], grid)
+    bone_label = occupancy([bones[k] for k in keys], grid)
+    bone = bone_label >= 0
     distance = ndimage.distance_transform_edt(~bone, sampling=h).astype(np.float32)
     bone_trees = {k: cKDTree(snap[k]) for k in keys}
 
@@ -127,5 +130,19 @@ def sculpt(
         "mm",
     )
     return Sculpture(
-        grid, bone, units, members, target_m3, owner, rounds, reached, meshes, pairs, overlapping, overlap_m3, in_bone
+        grid,
+        bone,
+        keys,
+        bone_label,
+        units,
+        members,
+        target_m3,
+        owner,
+        rounds,
+        reached,
+        meshes,
+        pairs,
+        overlapping,
+        overlap_m3,
+        in_bone,
     )

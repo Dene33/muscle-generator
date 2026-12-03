@@ -9,7 +9,7 @@ from musclegen import meshing, volume
 def ball_grid(h=0.01):
     grid = volume.Grid.around(np.array([[-0.3, -0.3, -0.3], [0.3, 0.3, 0.3]]), 0.0, h)
     sphere = trimesh.creation.icosphere(subdivisions=3, radius=0.1)
-    bone = volume.bone_occupancy([sphere], grid)
+    bone = volume.bone_occupancy([sphere], grid) >= 0
     return grid, bone, sphere
 
 
@@ -27,6 +27,15 @@ def test_bone_occupancy_is_solid():
     assert bone[centre]
     filled = bone.sum() * grid.voxel
     assert filled == pytest.approx(4 / 3 * np.pi * 0.1**3, rel=0.25)
+
+
+def test_bone_occupancy_labels_each_mesh_and_first_wins():
+    grid = volume.Grid.around(np.array([[-0.3, -0.3, -0.3], [0.3, 0.3, 0.3]]), 0.0, 0.01)
+    left = trimesh.creation.icosphere(subdivisions=3, radius=0.1).apply_translation([-0.05, 0, 0])
+    right = trimesh.creation.icosphere(subdivisions=3, radius=0.1).apply_translation([0.05, 0, 0])
+    labels = volume.bone_occupancy([left, right], grid)
+    assert labels.dtype == np.int8 and set(np.unique(labels)) == {-1, 0, 1}
+    assert labels[tuple(grid.index([[0, 0, 0]])[0])] == 0 and labels[tuple(grid.index([[0.12, 0, 0]])[0])] == 1
 
 
 def test_route_moves_line_out_of_bone():
