@@ -21,6 +21,7 @@ dependencies = [
     "numba>=0.61",
     "pillow>=10",
     "libigl>=2.5",
+    "threadpoolctl>=3.5",
 ]
 
 [project.scripts]
