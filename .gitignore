@@ -12,6 +12,7 @@ htmlcov/
 /data/legs_v0.json
 /results/**/*.glb
 /results/**/*.png
+/results/**/*.npz
 /build/
 /results/experiments/
 /results/**/report.json

@@ -1,6 +1,8 @@
 import base64
+import io
 import re
 import struct
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -136,3 +138,12 @@ def write_obj(path: Path, vertices, faces) -> None:
     with open(path, "w") as out:
         out.write("".join(f"v {x:.6g} {y:.6g} {z:.6g}\n" for x, y, z in vertices))
         out.write("".join(f"f {a + 1} {b + 1} {c + 1}\n" for a, b, c in faces))
+
+
+def save_arrays(path: Path, arrays: dict[str, np.ndarray]) -> None:
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, array in sorted(arrays.items()):
+            buffer = io.BytesIO()
+            np.lib.format.write_array(buffer, np.asarray(array), allow_pickle=False)
+            info = zipfile.ZipInfo(f"{name}.npy", date_time=(1980, 1, 1, 0, 0, 0))
+            archive.writestr(info, buffer.getvalue(), compress_type=zipfile.ZIP_DEFLATED)

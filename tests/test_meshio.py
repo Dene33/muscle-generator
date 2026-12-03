@@ -115,3 +115,13 @@ def test_file_index_prefers_own_folder_then_shallow_then_alphabetical(tmp_path):
     assert index["bone.obj"].read_text() == "model/geometry/bone.obj"
     assert index["bone2.obj"].read_text() == "model/a_geometry/bone2.obj"
     assert index["bone3.obj"].read_text() == "model/deep/er/bone3.obj"
+
+
+def test_saved_arrays_load_with_numpy_and_do_not_depend_on_time(tmp_path):
+    arrays = {"owner": np.arange(6, dtype=np.int16).reshape(2, 3), "names": np.array(["a", "bc"])}
+    meshio.save_arrays(tmp_path / "a.npz", arrays)
+    meshio.save_arrays(tmp_path / "b.npz", dict(reversed(arrays.items())))
+    assert (tmp_path / "a.npz").read_bytes() == (tmp_path / "b.npz").read_bytes()
+    with np.load(tmp_path / "a.npz") as loaded:
+        np.testing.assert_array_equal(loaded["owner"], arrays["owner"])
+        assert loaded["names"].tolist() == ["a", "bc"]

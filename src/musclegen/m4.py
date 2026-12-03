@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 from . import borrow, shapes, volume
 from .export import WRITERS
 from .geometry import surface_points
+from .meshio import save_arrays
 from .sculpt import Rule, Sculpture, ends_on_bone, sculpt
 from .volume import Grid
 
@@ -149,6 +150,32 @@ def export(ref: shapes.Reference, shaped: Sculpture, groups: dict[str, list[str]
     WRITERS["glb"](path, parts, extras, dict(made_by="muscle-generator milestone 4", reference=ref.id, units="m"))
 
 
+def save_case(path: Path, shaped: Sculpture, plans: dict, groups: dict[str, list[str]]) -> None:
+    muscle_of = {unit: real for real, members in groups.items() for unit in members}
+    lead = [plans[shaped.members[u][0]] for u in shaped.units]
+    paths = [np.asarray(p.path, float) for p in lead]
+    save_arrays(
+        path,
+        dict(
+            lo=shaped.grid.lo,
+            h=np.array(shaped.grid.h),
+            owner=shaped.owner,
+            bone_label=shaped.bone_label,
+            regions=np.array(shaped.regions),
+            units=np.array(shaped.units),
+            muscles=np.array([muscle_of[u] for u in shaped.units]),
+            sources=np.array([p.extra.get("source", "") for p in lead]),
+            origin=np.array([p.origin for p in lead], float),
+            insertion=np.array([p.insertion for p in lead], float),
+            origin_bone=np.array([p.origin_bone for p in lead]),
+            insertion_bone=np.array([p.insertion_bone for p in lead]),
+            path=np.vstack(paths),
+            path_start=np.cumsum([0] + [len(p) for p in paths])[:-1],
+            path_region=np.array([r for p in lead for r in p.extra.get("regions", [""] * len(p.path))]),
+        ),
+    )
+
+
 def evaluate(ref: shapes.Reference, line: str, params: Params, legs: Path, out: Path, log=print) -> dict:
     leg = sum(np.ptp(ref.bones[k].vertices, 0).max() for k in ("femur", "shank"))
     h = leg / params.voxels_per_leg
@@ -170,6 +197,7 @@ def evaluate(ref: shapes.Reference, line: str, params: Params, legs: Path, out: 
     scored, labels = scores(ref, shaped, groups)
     slices_figure(shaped, labels, out / f"{ref.id}_{line}_slices.png")
     export(ref, shaped, groups, out / f"{ref.id}_{line}.glb")
+    save_case(out / f"{ref.id}_{line}.npz", shaped, plans, groups)
     return dict(
         voxel_mm=h * 1000,
         growth_rounds=shaped.rounds,

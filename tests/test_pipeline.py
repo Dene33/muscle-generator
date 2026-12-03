@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 
@@ -122,3 +123,6 @@ def test_m4_grows_human_shapes_without_overlap(tmp_path):
     assert summary["muscles"] == 41 and summary["overlap_pairs"] == 0
     assert summary["dice_median"] > 0.5
     assert (tmp_path / "human_centre.glb").stat().st_size > 0 and (tmp_path / "human_centre_slices.png").exists()
+    with np.load(tmp_path / "human_centre.npz") as case:
+        assert len(case["units"]) == 41 and case["owner"].shape == tuple(case["bone_label"].shape)
+        assert set(np.unique(case["owner"])) == set(range(-1, 41))

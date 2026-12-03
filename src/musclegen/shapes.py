@@ -140,7 +140,7 @@ def model_plans(
             path = np.array(moved)
             name = re.sub(r"_r(_tendon)?$", "", muscle.name)
             plan = Plan(name, regions[0], path[0], regions[-1], path[-1], path, 1, donor.id)
-            plan.extra["target_cm3"] = targets[real] * 1e6 / len(items)
+            plan.extra.update(target_cm3=targets[real] * 1e6 / len(items), regions=regions, source=muscle.name)
             plans[name] = plan
             groups.setdefault(real, []).append(name)
     return plans, groups
