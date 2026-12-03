@@ -68,6 +68,13 @@ def resample(path: np.ndarray, step: float, minimum: int = 8) -> np.ndarray:
     return np.array([np.interp(s, length, path[:, c]) for c in range(3)]).T
 
 
+def ended(origin: np.ndarray, path: np.ndarray, insertion: np.ndarray) -> np.ndarray:
+    path = np.asarray(path, float)
+    head = [] if np.allclose(path[0], origin) else [origin]
+    tail = [] if np.allclose(path[-1], insertion) else [insertion]
+    return np.array([*head, *path, *tail], float)
+
+
 def route(path: np.ndarray, distance: np.ndarray, grid: Grid, margin: float, iterations: int = 80) -> np.ndarray:
     x = resample(path, grid.h)
     for _ in range(iterations):

@@ -38,6 +38,14 @@ def test_bone_occupancy_labels_each_mesh_and_first_wins():
     assert labels[tuple(grid.index([[0, 0, 0]])[0])] == 0 and labels[tuple(grid.index([[0.12, 0, 0]])[0])] == 1
 
 
+def test_lines_are_extended_to_their_attachments_once():
+    path = np.array([[0, 0, 1.0], [0, 0, 2.0]])
+    np.testing.assert_array_equal(
+        volume.ended(np.zeros(3), path, np.array([0, 0, 3.0]))[[0, -1]], [[0, 0, 0], [0, 0, 3]]
+    )
+    assert len(volume.ended(path[0], path, path[-1])) == 2
+
+
 def test_route_moves_line_out_of_bone():
     grid, bone, _ = ball_grid()
     distance = ndimage.distance_transform_edt(~bone, sampling=grid.h)

@@ -70,7 +70,13 @@ def sculpt(
 
     log("3 bone voxels", int(bone.sum()), "of", bone.size)
     for plan in plans.values():
-        line = volume.route(plan.path, distance, grid, params.route_margin_voxels * h, params.route_iterations)
+        line = volume.route(
+            volume.ended(plan.origin, plan.path, plan.insertion),
+            distance,
+            grid,
+            params.route_margin_voxels * h,
+            params.route_iterations,
+        )
         d = grid.sample(distance, line[3:-3])
         plan.extra.update(line=line, line_inside_bone=float((d <= 0).mean()) if len(d) else 0.0)
     log(
