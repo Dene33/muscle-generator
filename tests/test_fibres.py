@@ -36,6 +36,16 @@ def test_field_is_linear_between_two_attachments():
     assert np.all(g[2][domain.mask] > 0) and np.abs(g[:2][:, domain.mask]).max() < 1e-9
 
 
+def test_field_is_repeatable_and_draws_nothing_from_the_global_random_state():
+    domain = plates((12, 12, 120), np.ones((12, 12, 120), bool))
+    origin, insertion = fibres.faces(domain, 0), fibres.faces(domain, 1)
+    state = np.random.get_state
+    before = state()[1].copy()
+    first, iterations = fibres.field(domain.mask, origin, insertion, 1e-10)
+    second, _ = fibres.field(domain.mask, origin, insertion, 1e-10)
+    assert np.array_equal(state()[1], before) and np.array_equal(first, second) and iterations < 50
+
+
 def test_fibres_in_a_box_are_straight_and_span_it():
     domain = box()
     made, info = fibres.bundle(domain, domain.world([4.5, 4.5, 0]), domain.world([4.5, 4.5, 29]), 16, 20, 1)

@@ -1,13 +1,15 @@
 """Muscle fibres as streamlines of a Laplace field inside each muscle.
 
 Field: uniform inflow over the origin attachment, uniform outflow over the insertion, no flow through the
-rest of the surface (Choi & Blemker 2013, PLoS ONE 8:e77576), solved by finite volumes on the voxels.
+rest of the surface (Choi & Blemker 2013, PLoS ONE 8:e77576), solved by finite volumes on the voxels with
+conjugate gradients preconditioned by classical algebraic multigrid.
 """
 
 import zlib
 from dataclasses import dataclass
 
 import numpy as np
+import pyamg
 import trimesh
 from scipy import ndimage, sparse
 from scipy.sparse.linalg import cg
@@ -125,13 +127,9 @@ def field(mask: np.ndarray, origin: np.ndarray, insertion: np.ndarray, rtol: flo
         iterations[0] += 1
 
     with threadpool_limits(limits=1):
+        hierarchy = pyamg.ruge_stuben_solver(system)
         solution, info = cg(
-            system,
-            rhs[free],
-            rtol=rtol,
-            maxiter=20 * count,
-            M=sparse.diags(1 / system.diagonal()),
-            callback=counted,
+            system, rhs[free], rtol=rtol, maxiter=20 * count, M=hierarchy.aspreconditioner(), callback=counted
         )
     if info != 0:
         raise RuntimeError(f"field did not converge ({info})")
