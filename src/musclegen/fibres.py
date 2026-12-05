@@ -14,7 +14,6 @@ import trimesh
 from scipy import ndimage, sparse
 from scipy.sparse.linalg import cg
 from scipy.spatial import cKDTree
-from threadpoolctl import threadpool_limits
 
 from . import shapes
 from .kernels import streamlines
@@ -126,11 +125,10 @@ def field(mask: np.ndarray, origin: np.ndarray, insertion: np.ndarray, rtol: flo
     def counted(_):
         iterations[0] += 1
 
-    with threadpool_limits(limits=1):
-        hierarchy = pyamg.ruge_stuben_solver(system)
-        solution, info = cg(
-            system, rhs[free], rtol=rtol, maxiter=20 * count, M=hierarchy.aspreconditioner(), callback=counted
-        )
+    hierarchy = pyamg.ruge_stuben_solver(system)
+    solution, info = cg(
+        system, rhs[free], rtol=rtol, maxiter=20 * count, M=hierarchy.aspreconditioner(), callback=counted
+    )
     if info != 0:
         raise RuntimeError(f"field did not converge ({info})")
     phi = np.zeros(count)
