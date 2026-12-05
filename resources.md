@@ -113,6 +113,7 @@ glTF: core format has no joint types or limits; a Khronos physics extension with
 | URDF reader | yourdfpy | OK, MIT | [V] |
 | Meshes | trimesh; manifold (exact boolean); CoACD; Warp; libigl | OK MIT; Apache; MIT; Apache; MPL-2.0 (some GPL) | [V] |
 | Optimisers | HiGHS; OR-Tools | OK, MIT; Apache | [V] |
+| Sparse solves (fibre field) | pyamg (algebraic multigrid) | OK, MIT | [I] |
 | Muscle shapes in Blender | MyoGenerator | SA, GPL-3.0 | [V] |
 | Muscle models in Blender | MuSkeMo | ? no licence | [V] |
 | Retarget motion to robots | soma-retargeter, SOMA-X | OK, Apache 2.0 | [I] |
